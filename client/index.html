@@ -126,6 +126,12 @@
     let authAction = "login";
     let connected = false;
 
+    let deviceId = localStorage.getItem("komyo-device-id");
+    if (!deviceId) {
+      deviceId = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("komyo-device-id", deviceId);
+    }
+
     const authView = document.getElementById("authView");
     const chatView = document.getElementById("chatView");
     const authNotice = document.getElementById("authNotice");
@@ -269,10 +275,10 @@
       event.preventDefault();
       const text = messageInput.value.trim();
       if (!text || !currentContact) return;
-      const key = `komyo-counter:${myName}`;
+      const key = `komyo-counter:${myName}:${deviceId}`;
       const counter = Number(localStorage.getItem(key) || 0) + 1;
       localStorage.setItem(key, counter);
-      const message = { type: "msg", id: `${myName}-${counter}`, from: myName, to: currentContact, text, time: Date.now() };
+      const message = { type: "msg", id: `${myName}-${deviceId}-${counter}`, from: myName, to: currentContact, text, time: Date.now() };
       acceptMessage(message);
       socket.emit("message", message);
       messageInput.value = "";

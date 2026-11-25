@@ -41,7 +41,7 @@ The full online list is sent only once, in `login_ok`. After that the server sen
 
 ## Field rules
 
-- `id`: sender name + a counter that goes up by 1 each message (`Adam-1`, `Adam-2`, ...). Unique across the whole app.
+- `id`: sender name + a browser-install ID + a counter that goes up by 1 for that install. This keeps simultaneous devices logged into one account from reusing the same ID.
 - `time`: when the sender sent it, in milliseconds (`Date.now()` in JS). Used for ordering and for the latency test.
 - `text`: plain text, not empty.
 

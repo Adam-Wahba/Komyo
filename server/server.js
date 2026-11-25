@@ -25,10 +25,14 @@ const server = http.createServer((req, res) => {
 
 // Part 2: Socket.IO. The always-open line to each phone
 const io = new Server(server);
-const users = {};    // name -> that phone's connection
+const users = Object.create(null); // name -> that phone's connection
 
 io.on("connection", (socket) => {
   socket.on("message", (m) => {
+    if (!m || typeof m !== "object" || Array.isArray(m)) {
+      socket.emit("message", { type: "error", reason: "Message must be a JSON object." });
+      return;
+    }
     if (m.type === "register") {
       const result = database.register(m.from, m.password);
       socket.emit("message", result.ok
