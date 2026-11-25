@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komyo test</title>
+</head>
+<body>
+  <h2>Komyo: step 2 test</h2>
+  <input id="name" placeholder="your name">
+  <button id="loginBtn">Login</button>
+  <br><br>
+  <input id="to" placeholder="send to">
+  <input id="text" placeholder="message">
+  <button id="sendBtn">Send</button>
+  <div id="log"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let myName = "";
+    let counter = 0;
+
+    function show(t) {
+      const p = document.createElement("p");
+      p.textContent = t;
+      document.getElementById("log").appendChild(p);
+    }
+
+    document.getElementById("loginBtn").onclick = () => {
+      myName = document.getElementById("name").value;
+      socket.emit("message", { type: "login", from: myName, password: "test" });
+    };
+
+    document.getElementById("sendBtn").onclick = () => {
+      counter++;
+      const m = {
+        type: "msg",
+        id: myName + "-" + counter,
+        from: myName,
+        to: document.getElementById("to").value,
+        text: document.getElementById("text").value,
+        time: Date.now()
+      };
+      socket.emit("message", m);
+      show("me → " + m.to + ": " + m.text);
+    };
+
+    socket.on("message", (m) => {
+      if (m.type === "login_ok") show("logged in. online: " + m.online.join(", "));
+      else if (m.type === "msg") {
+        show(m.from + ": " + m.text);
+        socket.emit("message", { type: "ack", id: m.id, from: myName });
+      }
+      else if (m.type === "ack") show("✓ " + m.id + " received by " + m.from);
+      else if (m.type === "error") show("error: " + m.reason);
+    });
+  </script>
+</body>
+</html>

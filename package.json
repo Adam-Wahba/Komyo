@@ -1,0 +1,27 @@
+{
+  "name": "komyo",
+  "version": "1.0.0",
+  "description": "Real-time chat app for **CSEN 503 (Introduction to Communication Networks), Winter 2026**.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Adam-Wahba/Komyo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Adam-Wahba/Komyo/issues"
+  },
+  "homepage": "https://github.com/Adam-Wahba/Komyo#readme",
+  "dependencies": {
+    "socket.io": "^4.8.4"
+  }
+}
