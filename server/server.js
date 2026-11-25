@@ -2,6 +2,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { Server } = require("socket.io");
+const database = require("./database");
 
 // Part 1: HTTP. Any phone that opens the address gets the chat page
 const server = http.createServer((req, res) => {
@@ -20,10 +21,25 @@ const pending = {};  // message id -> who sent it (to pass B's ack back)
 
 io.on("connection", (socket) => {
   socket.on("message", (m) => {
-    if (m.type === "login") {
-      users[m.from] = socket;
-      socket.data.name = m.from;
-      socket.emit("message", { type: "login_ok", to: m.from, online: Object.keys(users) });
+    if (m.type === "register") {
+      const result = database.register(m.from, m.password);
+      socket.emit("message", result.ok
+        ? { type: "registered", user: result.username }
+        : { type: "error", reason: result.reason });
+    }
+    else if (m.type === "login") {
+      const username = database.authenticate(m.from, m.password);
+      if (!username) {
+        socket.emit("message", { type: "error", reason: "Invalid username or password." });
+        return;
+      }
+
+      // Replace an older connection for the same account so one username has one active socket.
+      const previousSocket = users[username];
+      if (previousSocket && previousSocket !== socket) previousSocket.disconnect(true);
+      users[username] = socket;
+      socket.data.name = username;
+      socket.emit("message", { type: "login_ok", to: username, online: Object.keys(users) });
     }
     else if (m.type === "msg") {
       for (const f of ["id", "from", "to", "text", "time"]) {
