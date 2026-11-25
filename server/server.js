@@ -40,15 +40,39 @@ io.on("connection", (socket) => {
       users[username] = socket;
       socket.data.name = username;
       socket.emit("message", { type: "login_ok", to: username, online: Object.keys(users) });
+      socket.emit("message", { type: "history", messages: database.history(username) });
     }
     else if (m.type === "msg") {
+      if (!socket.data.name) {
+        socket.emit("message", { type: "error", reason: "Log in before sending messages." });
+        return;
+      }
       for (const f of ["id", "from", "to", "text", "time"]) {
-        if (!m[f]) { socket.emit("message", { type: "error", reason: "missing field: " + f }); return; }
+        if (m[f] === undefined || m[f] === null || m[f] === "") {
+          socket.emit("message", { type: "error", reason: "missing field: " + f });
+          return;
+        }
+      }
+      const recipient = database.resolveUsername(m.to);
+      if (m.from !== socket.data.name || typeof m.text !== "string" || !recipient || !Number.isFinite(m.time)) {
+        socket.emit("message", { type: "error", reason: "Invalid sender, recipient, message, or time." });
+        return;
+      }
+      const message = { ...m, from: socket.data.name, to: recipient };
+      let saved;
+      try {
+        saved = database.saveMessage(message);
+      } catch (error) {
+        console.error("Could not save message:", error);
+        socket.emit("message", { type: "error", reason: "Message could not be saved." });
+        return;
       }
       socket.emit("message", { type: "ack", id: m.id, from: "server" });
-      pending[m.id] = m.from;
-      const target = users[m.to];
-      if (target) target.emit("message", m);
+      // Retried IDs are acknowledged but never inserted or forwarded twice.
+      if (!saved) return;
+      pending[m.id] = message.from;
+      const target = users[recipient];
+      if (target) target.emit("message", message);
     }
     else if (m.type === "ack") {
       const sender = users[pending[m.id]];

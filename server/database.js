@@ -41,6 +41,7 @@ const findUser = db.prepare(`
   SELECT username, password_salt, password_hash
   FROM users WHERE username = ?
 `);
+const findUsername = db.prepare(`SELECT username FROM users WHERE username = ?`);
 const insertMessage = db.prepare(`
   INSERT OR IGNORE INTO messages (id, sender, recipient, text, time)
   VALUES (?, ?, ?, ?, ?)
@@ -93,6 +94,10 @@ function authenticate(username, password) {
   return user.username;
 }
 
+function resolveUsername(username) {
+  return typeof username === "string" ? findUsername.get(username)?.username || null : null;
+}
+
 function saveMessage(message) {
   return insertMessage.run(message.id, message.from, message.to, message.text, message.time).changes === 1;
 }
@@ -109,4 +114,4 @@ function acknowledge(messageId, recipient) {
   return markDelivered.run(messageId, recipient).changes === 1;
 }
 
-module.exports = { register, authenticate, saveMessage, history, undelivered, acknowledge };
+module.exports = { register, authenticate, resolveUsername, saveMessage, history, undelivered, acknowledge };
