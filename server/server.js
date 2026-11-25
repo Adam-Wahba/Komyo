@@ -6,6 +6,15 @@ const database = require("./database");
 
 // Part 1: HTTP. Any phone that opens the address gets the chat page
 const server = http.createServer((req, res) => {
+  if (req.url === "/logo.png") {
+    const logo = path.join(__dirname, "..", "client", "logo.png");
+    fs.readFile(logo, (err, data) => {
+      if (err) { res.writeHead(404); res.end("not found"); return; }
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
+      res.end(data);
+    });
+    return;
+  }
   const file = path.join(__dirname, "..", "client", "index.html");
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(500); res.end("cannot read index.html"); return; }
