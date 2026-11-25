@@ -60,6 +60,7 @@ const pendingMessages = db.prepare(`
 const markDelivered = db.prepare(`
   UPDATE messages SET delivered = 1 WHERE id = ? AND recipient = ?
 `);
+const messageSender = db.prepare(`SELECT sender FROM messages WHERE id = ?`);
 
 function validUsername(username) {
   return typeof username === "string" && /^[a-zA-Z0-9_]{3,24}$/.test(username);
@@ -111,7 +112,8 @@ function undelivered(username) {
 }
 
 function acknowledge(messageId, recipient) {
-  return markDelivered.run(messageId, recipient).changes === 1;
+  const result = markDelivered.run(messageId, recipient);
+  return result.changes === 1 ? messageSender.get(messageId)?.sender || null : null;
 }
 
 module.exports = { register, authenticate, resolveUsername, saveMessage, history, undelivered, acknowledge };

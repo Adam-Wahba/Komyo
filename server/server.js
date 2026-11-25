@@ -17,7 +17,6 @@ const server = http.createServer((req, res) => {
 // Part 2: Socket.IO. The always-open line to each phone
 const io = new Server(server);
 const users = {};    // name -> that phone's connection
-const pending = {};  // message id -> who sent it (to pass B's ack back)
 
 io.on("connection", (socket) => {
   socket.on("message", (m) => {
@@ -41,6 +40,10 @@ io.on("connection", (socket) => {
       socket.data.name = username;
       socket.emit("message", { type: "login_ok", to: username, online: Object.keys(users) });
       socket.emit("message", { type: "history", messages: database.history(username) });
+      // Unacknowledged messages stay pending in SQLite until the recipient confirms them.
+      for (const missedMessage of database.undelivered(username)) {
+        socket.emit("message", { type: "msg", ...missedMessage });
+      }
     }
     else if (m.type === "msg") {
       if (!socket.data.name) {
@@ -70,16 +73,19 @@ io.on("connection", (socket) => {
       socket.emit("message", { type: "ack", id: m.id, from: "server" });
       // Retried IDs are acknowledged but never inserted or forwarded twice.
       if (!saved) return;
-      pending[m.id] = message.from;
       const target = users[recipient];
       if (target) target.emit("message", message);
     }
     else if (m.type === "ack") {
-      const sender = users[pending[m.id]];
-      if (sender) sender.emit("message", m);
+      if (!socket.data.name || typeof m.id !== "string") return;
+      const senderName = database.acknowledge(m.id, socket.data.name);
+      const sender = senderName && users[senderName];
+      if (sender) sender.emit("message", { type: "ack", id: m.id, from: socket.data.name });
     }
   });
-  socket.on("disconnect", () => { delete users[socket.data.name]; });
+  socket.on("disconnect", () => {
+    if (socket.data.name && users[socket.data.name] === socket) delete users[socket.data.name];
+  });
 });
 
 server.listen(3000, () => console.log("Komyo server running on port 3000"));
