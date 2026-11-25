@@ -39,4 +39,13 @@ docs/     Design documents (message format, report)
 
 ## How to run
 
-_Coming soon._
+Requires Node.js 22.5 or newer (for the built-in `node:sqlite` module).
+
+```sh
+npm install
+node server/server.js
+```
+
+Open `http://localhost:3000` on the server laptop, or `http://<laptop-ip>:3000` from a phone on the same Wi-Fi. The server creates `server/komyo.sqlite` on first start. Set `KOMYO_DATABASE` to use a different database file.
+
+Accounts require a username of 3–24 letters, numbers, or underscores and a password of 8–128 characters. Passwords are stored as salted scrypt hashes. Private message history and messages awaiting recipient acknowledgement are stored in SQLite.

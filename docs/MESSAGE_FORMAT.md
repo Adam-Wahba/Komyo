@@ -7,8 +7,11 @@ Every message has a `type`. The server checks the required fields; if any is mis
 
 | type | Sent by | Required fields | Meaning |
 |---|---|---|---|
-| `login` | phone | `from`, `password` | "I am Adam, let me in" |
+| `register` | phone | `from`, `password` | Create an account |
+| `registered` | server | `user` | Account created; the client can now log in |
+| `login` | phone | `from`, `password` | Authenticate an existing account |
 | `login_ok` | server | `to`, `online` | Login accepted; `online` = full list of online users (sent once, at login) |
+| `history` | server | `messages` | Saved private messages involving the logged-in user |
 | `msg` | phone / server | `id`, `from`, `to`, `text`, `time` | A chat message |
 | `ack` | phone / server | `id`, `from` | "I received message `id`" |
 | `joined` | server | `user` | "This user just came online" (sent to everyone else) |
@@ -18,8 +21,10 @@ Every message has a `type`. The server checks the required fields; if any is mis
 ## Examples
 
 ```json
-{ "type": "login",    "from": "Adam", "password": "1234" }
+{ "type": "register", "from": "Adam", "password": "correct-horse" }
+{ "type": "login",    "from": "Adam", "password": "correct-horse" }
 { "type": "login_ok", "to": "Adam", "online": ["Adam", "Haya"] }
+{ "type": "history", "messages": [] }
 { "type": "msg",      "id": "Adam-1", "from": "Adam", "to": "Haya", "text": "hi", "time": 1732540000 }
 { "type": "ack",      "id": "Adam-1", "from": "server" }
 { "type": "ack",      "id": "Adam-1", "from": "Haya" }
@@ -48,7 +53,7 @@ Same idea as TCP sequence numbers and ACKs (Lectures 6-7), one level up at the a
 2. If Phone A gets no ack within 3 seconds, it sends the same message again (same `id`).
 3. The server keeps a list of `id`s it has seen. A repeated `id` is not saved or forwarded again, only acked again. This prevents duplicates.
 4. The server forwards the `msg` to Phone B. Phone B replies `ack`.
-5. A message stays "undelivered" until Phone B's ack arrives. If B is offline, the server sends all undelivered messages when B logs in again (offline sync).
+5. A message stays "undelivered" in SQLite until Phone B's ack arrives. If B is offline, the server sends all undelivered messages after B logs in again (offline sync).
 6. Phone B also ignores any `id` it has already shown, so a resend never appears twice on screen.
 
 ## Who uses what
@@ -56,4 +61,12 @@ Same idea as TCP sequence numbers and ACKs (Lectures 6-7), one level up at the a
 - Essaily: connections, `joined` / `left`, group messages (`to: "group:..."`)
 - Adam: `msg`, `ack`, `error`, field checking, duplicate rules
 - Haya: polling returns the same `msg` objects
-- Malak: `login`, `login_ok`, saving messages, offline sync (rule 5)
+- Malak: `register`, `login`, `login_ok`, `history`, SQLite persistence, offline sync (rule 5)
+
+## Accounts, history, and offline sync (Malak)
+
+- Usernames are 3–24 letters, numbers, or underscores. Passwords are 8–128 characters and are stored as salted scrypt hashes, never as plain text.
+- SQLite stores accounts and private messages. The default file is `server/komyo.sqlite`; set `KOMYO_DATABASE` to select another path.
+- On login, the server sends the account's saved conversation messages in a `history` event. The client separates them into conversations by the other participant and deduplicates by message `id`.
+- Every new private message is saved before it is acknowledged to its sender. A unique message ID makes a repeated send safe: the server acknowledges the retry without saving or forwarding it again.
+- A recipient acknowledgement marks the stored message delivered. Unacknowledged messages remain in SQLite across server restarts and are sent when that recipient next logs in. The client acknowledges a message even if it already has that ID in its history.

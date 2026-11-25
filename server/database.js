@@ -80,7 +80,9 @@ function register(username, password) {
     createUser.run(username, salt, hash, Date.now());
     return { ok: true, username };
   } catch (error) {
-    if (error.code === "ERR_SQLITE_ERROR") return { ok: false, reason: "That username is already registered." };
+    if (error.code === "ERR_SQLITE_ERROR" && [1555, 2067].includes(error.errcode)) {
+      return { ok: false, reason: "That username is already registered." };
+    }
     throw error;
   }
 }
