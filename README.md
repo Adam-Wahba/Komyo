@@ -24,10 +24,10 @@ One laptop runs the **server**; each team member's **phone** opens the chat web 
 
 | Member | Role |
 |---|---|
-| Essaily | Connections + group chat |
+| Malak | Connections + group chat |
 | Adam | Protocol 1 (JSON) + main chat UI |
 | Haya | Protocol 2 (polling) + live server stats |
-| Malak | Accounts + database + offline sync |
+| Essaily | Accounts + database + offline sync |
 
 ## Folder structure
 
