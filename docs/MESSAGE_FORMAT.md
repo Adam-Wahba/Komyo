@@ -58,12 +58,12 @@ Same idea as TCP sequence numbers and ACKs (Lectures 6-7), one level up at the a
 
 ## Who uses what
 
-- Essaily: connections, `joined` / `left`, group messages (`to: "group:..."`)
+- Malak: connections, `joined` / `left`, group messages (`to: "group:..."`)
 - Adam: `msg`, `ack`, `error`, field checking, duplicate rules
 - Haya: polling returns the same `msg` objects
-- Malak: `register`, `login`, `login_ok`, `history`, SQLite persistence, offline sync (rule 5)
+- Essaily: `register`, `login`, `login_ok`, `history`, SQLite persistence, offline sync (rule 5)
 
-## Accounts, history, and offline sync (Malak)
+## Accounts, history, and offline sync (Essaily)
 
 - Usernames are 3–24 letters, numbers, or underscores. Passwords are 8–128 characters and are stored as salted scrypt hashes, never as plain text.
 - SQLite stores accounts and private messages. The default file is `server/komyo.sqlite`; set `KOMYO_DATABASE` to select another path.

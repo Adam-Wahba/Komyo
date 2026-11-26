@@ -1,6 +1,6 @@
-# Malak's project scope
+# Essaily's project scope
 
-This file tracks the items assigned to Malak in `Work_Division.pdf`. The project description supplies the shared acceptance criteria: clients connect over the local network, messages are not lost or duplicated, reconnecting clients receive missed messages without a refresh, and the code is documented.
+This file tracks Essaily's items. `Work_Division.pdf` lists them under Malak, but Essaily and Malak swapped roles. The project description supplies the shared acceptance criteria: clients connect over the local network, messages are not lost or duplicated, reconnecting clients receive missed messages without a refresh, and the code is documented.
 
 ## Small implementation tasks
 
