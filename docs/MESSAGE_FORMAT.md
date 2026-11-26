@@ -14,6 +14,10 @@ Every message has a `type`. The server checks the required fields; if any is mis
 | `history` | server | `messages` | Saved private messages involving the logged-in user |
 | `msg` | phone / server | `id`, `from`, `to`, `text`, `time` | A chat message |
 | `ack` | phone / server | `id`, `from` | "I received message `id`" |
+| `typing` | phone / server | `from`, `to` | "I'm typing to you". Only a hint: not saved, not acked, sent at most once every 2 s; the receiver hides it after 3 s |
+| `seen` | phone / server | `id`, `from`, `to` | "I've read your messages up to `id`". Sent when the chat is open on screen; live only, not saved |
+| `react` | phone / server | `id`, `from`, `to`, `emoji` | Emoji reaction on message `id` (`emoji: ""` removes it). Live only, not saved |
+| `game` | phone / server | `game`, `action`, `gid`, `from`, `to` | Mini-game frame (`game`: `ttt` / `duel` / `rps`; `action`: `invite`, `accept`, `decline`, `busy`, `quit`, `move`, `move-ack`, `start`, `tap`, `picked`, `reveal`). Tic-tac-toe moves carry a move number `n`, are acked with `move-ack` and resent every 2 s, max 5 tries. Live only |
 | `joined` | server | `user` | "This user just came online" (sent to everyone else) |
 | `left` | server | `user` | "This user just went offline" (sent to everyone else) |
 | `error` | server | `reason` | Something was wrong (e.g. missing field) |
@@ -32,6 +36,8 @@ Every message has a `type`. The server checks the required fields; if any is mis
 { "type": "left",     "user": "Haya" }
 { "type": "error",    "reason": "missing field: to" }
 ```
+
+A `msg` may also carry an optional `replyTo: { id, from, text }` (a quote of the message it answers). The server passes it on live but does not save it yet.
 
 Group messages use the same `msg` type with `to` set to `"group:<name>"`, e.g. `"to": "group:Team"`.
 
@@ -59,7 +65,7 @@ Same idea as TCP sequence numbers and ACKs (Lectures 6-7), one level up at the a
 ## Who uses what
 
 - Malak: connections, `joined` / `left`, group messages (`to: "group:..."`)
-- Adam: `msg`, `ack`, `error`, field checking, duplicate rules
+- Adam: `msg`, `ack`, `error`, `typing`, `seen`, `react`, `game`, field checking, duplicate rules
 - Haya: polling returns the same `msg` objects
 - Essaily: `register`, `login`, `login_ok`, `history`, SQLite persistence, offline sync (rule 5)
 
@@ -67,6 +73,6 @@ Same idea as TCP sequence numbers and ACKs (Lectures 6-7), one level up at the a
 
 - Usernames are 3–24 letters, numbers, or underscores. Passwords are 8–128 characters and are stored as salted scrypt hashes, never as plain text.
 - SQLite stores accounts and private messages. The default file is `server/komyo.sqlite`; set `KOMYO_DATABASE` to select another path.
-- On login, the server sends the account's saved conversation messages in a `history` event. The client separates them into conversations by the other participant and deduplicates by message `id`.
+- On login, the server sends the account's saved conversation messages in a `history` event. Each one also has `delivered` (1 = the recipient acked it, 0 = not yet), so the client can show ✓✓ or ✓ after a reload. The client separates them into conversations by the other participant and deduplicates by message `id`.
 - Every new private message is saved before it is acknowledged to its sender. A unique message ID makes a repeated send safe: the server acknowledges the retry without saving or forwarding it again.
 - A recipient acknowledgement marks the stored message delivered. Unacknowledged messages remain in SQLite across server restarts and are sent when that recipient next logs in. The client acknowledges a message even if it already has that ID in its history.

@@ -95,6 +95,27 @@ io.on("connection", (socket) => {
       const sender = senderName && users[senderName];
       if (sender) sender.emit("message", { type: "ack", id: m.id, from: socket.data.name });
     }
+    else if (m.type === "typing") {
+      // Adam (Protocol 1): pass "I'm typing" to the other person. Only a hint, so it is not saved or acked.
+      if (!socket.data.name) return;
+      const recipient = database.resolveUsername(m.to);
+      const target = recipient && users[recipient];
+      if (target) target.emit("message", { type: "typing", from: socket.data.name, to: recipient });
+    }
+    else if (m.type === "react" || m.type === "game") {
+      // Adam (Protocol 1): emoji reactions and mini-game moves go straight to the other person. Live only, not saved.
+      if (!socket.data.name) return;
+      const recipient = database.resolveUsername(m.to);
+      const target = recipient && users[recipient];
+      if (target) target.emit("message", { ...m, from: socket.data.name, to: recipient });
+    }
+    else if (m.type === "seen") {
+      // Adam (Protocol 1): tell the sender their messages were read, up to message `id`. Live only, not saved.
+      if (!socket.data.name || typeof m.id !== "string") return;
+      const recipient = database.resolveUsername(m.to);
+      const target = recipient && users[recipient];
+      if (target) target.emit("message", { type: "seen", id: m.id, from: socket.data.name, to: recipient });
+    }
   });
   socket.on("disconnect", () => {
     if (socket.data.name && users[socket.data.name] === socket) delete users[socket.data.name];

@@ -47,7 +47,7 @@ const insertMessage = db.prepare(`
   VALUES (?, ?, ?, ?, ?)
 `);
 const userHistory = db.prepare(`
-  SELECT id, sender AS "from", recipient AS "to", text, time
+  SELECT id, sender AS "from", recipient AS "to", text, time, delivered
   FROM messages
   WHERE sender = ? OR recipient = ?
   ORDER BY time, id
