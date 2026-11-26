@@ -202,6 +202,14 @@
         meta.className = "message-meta";
         const time = new Date(message.time);
         meta.textContent = `${message.from === myName ? "You" : message.from} · ${Number.isNaN(time.getTime()) ? "" : time.toLocaleString()}`;
+        if (message.replyTo) {
+          const quoted = messages.find((item) => item.id === message.replyTo);
+          const quote = document.createElement("div");
+          quote.className = "message-meta";
+          quote.textContent = quoted ? `Replying to ${quoted.from}: ${quoted.text}` : "Reply to an earlier message";
+          bubble.append(quote);
+        }
+        if (message.from === myName && message.seen) meta.textContent += " · Seen";
         bubble.append(body, meta);
         messagesView.append(bubble);
       });
@@ -219,7 +227,18 @@
       chatView.classList.remove("show-contacts");
       renderContacts();
       renderMessages();
+      markConversationSeen(name);
       messageInput.focus();
+    }
+
+    function markConversationSeen(name) {
+      for (const message of conversations.get(name) || []) {
+        if (message.from !== myName && !message.seen && connected) {
+          message.seen = 1;
+          socket.emit("message", { type: "seen", id: message.id });
+        }
+      }
+      if (currentContact === name) renderMessages();
     }
 
     function acceptMessage(message) {
@@ -230,8 +249,12 @@
         knownIds.add(message.id);
         conversationFor(peer).push(message);
         conversationFor(peer).sort((a, b) => a.time - b.time);
+      } else {
+        const existing = conversationFor(peer).find((item) => item.id === message.id);
+        if (existing) Object.assign(existing, message);
       }
       if (currentContact === peer) renderMessages();
+      if (message.from !== myName && currentContact === peer) markConversationSeen(peer);
     }
 
     function logIn() {
@@ -322,6 +345,12 @@
       } else if (message.type === "msg") {
         acceptMessage(message);
         socket.emit("message", { type: "ack", id: message.id, from: myName });
+      } else if (message.type === "seen") {
+        for (const messages of conversations.values()) {
+          const seenMessage = messages.find((item) => item.id === message.id);
+          if (seenMessage) seenMessage.seen = 1;
+        }
+        if (currentContact) renderMessages();
       } else if (message.type === "error") {
         if (!authView.hidden) setNotice(message.reason);
         else window.alert(message.reason);

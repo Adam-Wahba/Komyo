@@ -74,6 +74,10 @@ io.on("connection", (socket) => {
         socket.emit("message", { type: "error", reason: "Invalid sender, recipient, message, or time." });
         return;
       }
+      if (m.replyTo !== undefined && m.replyTo !== null && typeof m.replyTo !== "string") {
+        socket.emit("message", { type: "error", reason: "Invalid reply reference." });
+        return;
+      }
       const message = { ...m, from: socket.data.name, to: recipient };
       let saved;
       try {
@@ -94,6 +98,12 @@ io.on("connection", (socket) => {
       const senderName = database.acknowledge(m.id, socket.data.name);
       const sender = senderName && users[senderName];
       if (sender) sender.emit("message", { type: "ack", id: m.id, from: socket.data.name });
+    }
+    else if (m.type === "seen") {
+      if (!socket.data.name || typeof m.id !== "string") return;
+      const senderName = database.markMessageSeen(m.id, socket.data.name);
+      const sender = senderName && users[senderName];
+      if (sender) sender.emit("message", { type: "seen", id: m.id, from: socket.data.name });
     }
   });
   socket.on("disconnect", () => {

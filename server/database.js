@@ -24,7 +24,9 @@ db.exec(`
     recipient TEXT NOT NULL REFERENCES users(username),
     text TEXT NOT NULL,
     time INTEGER NOT NULL,
-    delivered INTEGER NOT NULL DEFAULT 0 CHECK (delivered IN (0, 1))
+    delivered INTEGER NOT NULL DEFAULT 0 CHECK (delivered IN (0, 1)),
+    seen INTEGER NOT NULL DEFAULT 0 CHECK (seen IN (0, 1)),
+    reply_to TEXT
   );
 
   CREATE INDEX IF NOT EXISTS messages_by_conversation
@@ -32,6 +34,11 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS messages_for_offline_delivery
     ON messages(recipient, delivered, time);
 `);
+
+// Upgrade databases created before reply and seen persistence was added.
+const messageColumns = new Set(db.prepare(`PRAGMA table_info(messages)`).all().map((column) => column.name));
+if (!messageColumns.has("seen")) db.exec(`ALTER TABLE messages ADD COLUMN seen INTEGER NOT NULL DEFAULT 0 CHECK (seen IN (0, 1))`);
+if (!messageColumns.has("reply_to")) db.exec(`ALTER TABLE messages ADD COLUMN reply_to TEXT`);
 
 const createUser = db.prepare(`
   INSERT INTO users (username, password_salt, password_hash, created_at)
@@ -43,23 +50,26 @@ const findUser = db.prepare(`
 `);
 const findUsername = db.prepare(`SELECT username FROM users WHERE username = ?`);
 const insertMessage = db.prepare(`
-  INSERT OR IGNORE INTO messages (id, sender, recipient, text, time)
-  VALUES (?, ?, ?, ?, ?)
+  INSERT OR IGNORE INTO messages (id, sender, recipient, text, time, reply_to)
+  VALUES (?, ?, ?, ?, ?, ?)
 `);
 const userHistory = db.prepare(`
-  SELECT id, sender AS "from", recipient AS "to", text, time
+  SELECT id, sender AS "from", recipient AS "to", text, time,
+         reply_to AS "replyTo", seen
   FROM messages
   WHERE sender = ? OR recipient = ?
   ORDER BY time, id
 `);
 const pendingMessages = db.prepare(`
-  SELECT id, sender AS "from", recipient AS "to", text, time
+  SELECT id, sender AS "from", recipient AS "to", text, time,
+         reply_to AS "replyTo", seen
   FROM messages WHERE recipient = ? AND delivered = 0
   ORDER BY time, id
 `);
 const markDelivered = db.prepare(`
   UPDATE messages SET delivered = 1 WHERE id = ? AND recipient = ?
 `);
+const markSeen = db.prepare(`UPDATE messages SET seen = 1 WHERE id = ? AND recipient = ?`);
 const messageSender = db.prepare(`SELECT sender FROM messages WHERE id = ?`);
 
 function validUsername(username) {
@@ -102,7 +112,8 @@ function resolveUsername(username) {
 }
 
 function saveMessage(message) {
-  return insertMessage.run(message.id, message.from, message.to, message.text, message.time).changes === 1;
+  return insertMessage.run(message.id, message.from, message.to, message.text, message.time,
+    typeof message.replyTo === "string" ? message.replyTo : null).changes === 1;
 }
 
 function history(username) {
@@ -118,4 +129,9 @@ function acknowledge(messageId, recipient) {
   return result.changes === 1 ? messageSender.get(messageId)?.sender || null : null;
 }
 
-module.exports = { register, authenticate, resolveUsername, saveMessage, history, undelivered, acknowledge };
+function markMessageSeen(messageId, recipient) {
+  const result = markSeen.run(messageId, recipient);
+  return result.changes === 1 ? messageSender.get(messageId)?.sender || null : null;
+}
+
+module.exports = { register, authenticate, resolveUsername, saveMessage, history, undelivered, acknowledge, markMessageSeen };
