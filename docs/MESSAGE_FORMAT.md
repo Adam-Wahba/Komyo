@@ -15,7 +15,7 @@ Every message has a `type`. The server checks the required fields; if any is mis
 | `msg` | phone / server | `id`, `from`, `to`, `text`, `time` | A chat message |
 | `ack` | phone / server | `id`, `from` | "I received message `id`" |
 | `typing` | phone / server | `from`, `to` | "I'm typing to you". Only a hint: not saved, not acked, sent at most once every 2 s; the receiver hides it after 3 s |
-| `seen` | phone / server | `id`, `from`, `to` | "I've read your messages up to `id`". Sent when the chat is open on screen; live only, not saved |
+| `seen` | phone / server | `id` | "I've read message `id`". Sent by the reader once per message while the chat is open on screen. The server saves it (`seen` column) and passes `{ type: "seen", id, from: reader }` to the sender once; `history` returns `seen` so it survives a reload |
 | `react` | phone / server | `id`, `from`, `to`, `emoji` | Emoji reaction on message `id` (`emoji: ""` removes it). Live only, not saved |
 | `game` | phone / server | `game`, `action`, `gid`, `from`, `to` | Mini-game frame (`game`: `ttt` / `duel` / `rps`; `action`: `invite`, `accept`, `decline`, `busy`, `quit`, `move`, `move-ack`, `start`, `tap`, `picked`, `reveal`). Tic-tac-toe moves carry a move number `n`, are acked with `move-ack` and resent every 2 s, max 5 tries. Live only |
 | `joined` | server | `user` | "This user just came online" (sent to everyone else) |
@@ -37,7 +37,7 @@ Every message has a `type`. The server checks the required fields; if any is mis
 { "type": "error",    "reason": "missing field: to" }
 ```
 
-A `msg` may also carry an optional `replyTo: { id, from, text }` (a quote of the message it answers). The server passes it on live but does not save it yet.
+A `msg` may also carry an optional `replyTo`: the `id` (a string) of the message it answers. The server saves it (`reply_to` column) and returns it in `history` and offline sync; the client shows a quote of that message.
 
 Group messages use the same `msg` type with `to` set to `"group:<name>"`, e.g. `"to": "group:Team"`.
 

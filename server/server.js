@@ -74,6 +74,10 @@ io.on("connection", (socket) => {
         socket.emit("message", { type: "error", reason: "Invalid sender, recipient, message, or time." });
         return;
       }
+      if (m.replyTo !== undefined && m.replyTo !== null && typeof m.replyTo !== "string") {
+        socket.emit("message", { type: "error", reason: "Invalid reply reference." });
+        return;
+      }
       const message = { ...m, from: socket.data.name, to: recipient };
       let saved;
       try {
@@ -110,11 +114,10 @@ io.on("connection", (socket) => {
       if (target) target.emit("message", { ...m, from: socket.data.name, to: recipient });
     }
     else if (m.type === "seen") {
-      // Adam (Protocol 1): tell the sender their messages were read, up to message `id`. Live only, not saved.
       if (!socket.data.name || typeof m.id !== "string") return;
-      const recipient = database.resolveUsername(m.to);
-      const target = recipient && users[recipient];
-      if (target) target.emit("message", { type: "seen", id: m.id, from: socket.data.name, to: recipient });
+      const senderName = database.markMessageSeen(m.id, socket.data.name);
+      const sender = senderName && users[senderName];
+      if (sender) sender.emit("message", { type: "seen", id: m.id, from: socket.data.name });
     }
   });
   socket.on("disconnect", () => {

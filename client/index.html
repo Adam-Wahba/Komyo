@@ -370,7 +370,7 @@
     const typingTimers = {};         // name -> timer that hides "typing…" after 3 s
     const waitingForAck = {};        // id -> { message, tries, timer, errorShown }
     const messageStatus = {};        // id -> "sending" / "sent" / "delivered" / "seen" / "not sent"
-    const lastSeenSent = {};         // name -> id of the last of their messages we told them we saw
+    const lastSeenSent = {};         // id -> true once we've told the server we saw that message
     let newLine = null;              // { name, count }: where to draw the "N new messages" line
     const rttInfo = {};              // id -> { firstSent, tries, server (ms or null), delivered (ms) }
     const reactions = {};            // id -> { name: emoji }
@@ -636,13 +636,15 @@
         const body = document.createElement("div");
         body.textContent = message.text;
         // Reply-to: a small quote of the message this one answers.
-        if (message.replyTo && typeof message.replyTo.text === "string") {
+        // replyTo is just the id of the quoted message (saved in the database by Essaily's code).
+        if (typeof message.replyTo === "string" && message.replyTo) {
+          const quoted = messages.find((item) => item.id === message.replyTo);
           const quote = document.createElement("div");
           quote.className = "quote";
           const who = document.createElement("strong");
-          who.textContent = message.replyTo.from === myName ? "You" : message.replyTo.from;
+          who.textContent = quoted ? (quoted.from === myName ? "You" : quoted.from) : "Reply";
           const said = document.createElement("span");
-          said.textContent = message.replyTo.text;
+          said.textContent = quoted ? quoted.text : "to an earlier message";
           quote.append(who, said);
           bubble.append(quote);
         }
@@ -772,15 +774,16 @@
     }
 
     // ---------- Seen ----------
-    // Tell the other person we've read their messages, up to their newest one.
+    // Tell the server we've read each of their messages. The server saves it (Essaily's
+    // markMessageSeen) and passes "seen" on to the sender, once per message.
     function sendSeen(name) {
       if (!name || chatView.hidden || chatView.classList.contains("show-contacts")) return;
       if (document.visibilityState !== "visible") return;
-      const theirs = conversationFor(name).filter((message) => message.from === name);
-      const last = theirs[theirs.length - 1];
-      if (!last || lastSeenSent[name] === last.id) return;
-      lastSeenSent[name] = last.id;
-      send({ type: "seen", id: last.id, from: myName, to: name });
+      conversationFor(name).forEach((message) => {
+        if (message.from !== name || lastSeenSent[message.id]) return;
+        lastSeenSent[message.id] = true;
+        send({ type: "seen", id: message.id, from: myName, to: name });
+      });
     }
 
     // They read up to message `id`: mark that one and all our earlier messages to them as seen.
@@ -923,7 +926,7 @@
       const counter = Number(localStorage.getItem(key) || 0) + 1;
       localStorage.setItem(key, counter);
       const message = { type: "msg", id: `${myName}-${deviceId}-${counter}`, from: myName, to: currentContact, text, time: Date.now() };
-      if (replyTarget) message.replyTo = replyTarget;   // optional extra field; the server passes it on
+      if (replyTarget) message.replyTo = replyTarget.id;   // optional: the id of the message we're answering
       cancelReply();
       newLine = null;                // you've replied, so the "new messages" line has done its job
       sendMsg(message);               // first, so the status is "sending…" when the bubble is drawn
@@ -1479,8 +1482,9 @@
         (message.messages || []).forEach((old) => {
           // A saved message already reached the server (✓); delivered = 1 means the receiver acked it (✓✓).
           if (old.from === myName && !messageStatus[old.id]) {
-            messageStatus[old.id] = old.delivered ? "delivered" : "sent";
+            messageStatus[old.id] = old.seen ? "seen" : (old.delivered ? "delivered" : "sent");
           }
+          if (old.from !== myName && old.seen) lastSeenSent[old.id] = true;   // already reported
           acceptMessage(old, false);
         });
         if (currentContact) renderMessages();
