@@ -26,7 +26,8 @@ db.exec(`
     time INTEGER NOT NULL,
     delivered INTEGER NOT NULL DEFAULT 0 CHECK (delivered IN (0, 1)),
     seen INTEGER NOT NULL DEFAULT 0 CHECK (seen IN (0, 1)),
-    reply_to TEXT
+    reply_to TEXT,
+    edited INTEGER NOT NULL DEFAULT 0 CHECK (edited IN (0, 1))
   );
 
   CREATE INDEX IF NOT EXISTS messages_by_conversation
@@ -39,6 +40,7 @@ db.exec(`
 const messageColumns = new Set(db.prepare(`PRAGMA table_info(messages)`).all().map((column) => column.name));
 if (!messageColumns.has("seen")) db.exec(`ALTER TABLE messages ADD COLUMN seen INTEGER NOT NULL DEFAULT 0 CHECK (seen IN (0, 1))`);
 if (!messageColumns.has("reply_to")) db.exec(`ALTER TABLE messages ADD COLUMN reply_to TEXT`);
+if (!messageColumns.has("edited")) db.exec(`ALTER TABLE messages ADD COLUMN edited INTEGER NOT NULL DEFAULT 0 CHECK (edited IN (0, 1))`);
 
 const createUser = db.prepare(`
   INSERT INTO users (username, password_salt, password_hash, created_at)
@@ -55,14 +57,14 @@ const insertMessage = db.prepare(`
 `);
 const userHistory = db.prepare(`
   SELECT id, sender AS "from", recipient AS "to", text, time, delivered,
-         reply_to AS "replyTo", seen
+         reply_to AS "replyTo", seen, edited
   FROM messages
   WHERE sender = ? OR recipient = ?
   ORDER BY time, id
 `);
 const pendingMessages = db.prepare(`
   SELECT id, sender AS "from", recipient AS "to", text, time,
-         reply_to AS "replyTo", seen
+         reply_to AS "replyTo", seen, edited
   FROM messages WHERE recipient = ? AND delivered = 0
   ORDER BY time, id
 `);
@@ -71,6 +73,8 @@ const markDelivered = db.prepare(`
 `);
 const markSeen = db.prepare(`UPDATE messages SET seen = 1 WHERE id = ? AND recipient = ?`);
 const messageSender = db.prepare(`SELECT sender FROM messages WHERE id = ?`);
+// Adam (edit): only the person who sent a message can change its text.
+const updateText = db.prepare(`UPDATE messages SET text = ?, edited = 1 WHERE id = ? AND sender = ?`);
 
 function validUsername(username) {
   return typeof username === "string" && /^[a-zA-Z0-9_]{3,24}$/.test(username);
@@ -134,4 +138,8 @@ function markMessageSeen(messageId, recipient) {
   return result.changes === 1 ? messageSender.get(messageId)?.sender || null : null;
 }
 
-module.exports = { register, authenticate, resolveUsername, saveMessage, history, undelivered, acknowledge, markMessageSeen };
+function editMessage(messageId, sender, text) {
+  return updateText.run(text, messageId, sender).changes === 1;
+}
+
+module.exports = { register, authenticate, resolveUsername, saveMessage, history, undelivered, acknowledge, markMessageSeen, editMessage };

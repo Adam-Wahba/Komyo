@@ -24,7 +24,8 @@ const server = http.createServer((req, res) => {
 });
 
 // Part 2: Socket.IO. The always-open line to each phone
-const io = new Server(server);
+// maxHttpBufferSize: the biggest frame a phone may send. Default is 1 MB; photos need a bit more room.
+const io = new Server(server, { maxHttpBufferSize: 2e6 });
 const users = Object.create(null); // name -> that phone's connection
 
 io.on("connection", (socket) => {
@@ -74,6 +75,11 @@ io.on("connection", (socket) => {
         socket.emit("message", { type: "error", reason: "Invalid sender, recipient, message, or time." });
         return;
       }
+      // Adam (Protocol 1): a photo is sent as text starting with "data:". Only real JPEG/PNG/WebP pictures are allowed.
+      if (m.text.startsWith("data:") && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(m.text)) {
+        socket.emit("message", { type: "error", reason: "Invalid photo." });
+        return;
+      }
       if (m.replyTo !== undefined && m.replyTo !== null && typeof m.replyTo !== "string") {
         socket.emit("message", { type: "error", reason: "Invalid reply reference." });
         return;
@@ -112,6 +118,16 @@ io.on("connection", (socket) => {
       const recipient = database.resolveUsername(m.to);
       const target = recipient && users[recipient];
       if (target) target.emit("message", { ...m, from: socket.data.name, to: recipient });
+    }
+    else if (m.type === "edit") {
+      // Adam (Protocol 1): "I changed the text of my message id". Saved first, then passed on.
+      // editMessage only changes a row if this user really sent that message.
+      if (!socket.data.name || typeof m.id !== "string" || typeof m.text !== "string" || !m.text.trim()
+          || m.text.startsWith("data:")) return;
+      if (!database.editMessage(m.id, socket.data.name, m.text)) return;
+      const recipient = database.resolveUsername(m.to);
+      const target = recipient && users[recipient];
+      if (target) target.emit("message", { type: "edit", id: m.id, from: socket.data.name, to: recipient, text: m.text });
     }
     else if (m.type === "seen") {
       if (!socket.data.name || typeof m.id !== "string") return;
