@@ -292,6 +292,7 @@
         <span>Signed in as <strong id="myNameLabel"></strong></span>
         <button id="themeButton" class="quiet" type="button">Dark mode</button>
         <button id="logButton" class="quiet" type="button">Network log</button>
+        <button id="protocolButton" class="quiet" type="button">Protocol: WebSocket</button>
         <button id="logoutButton" class="quiet" type="button">Log out</button>
       </div>
     </aside>
@@ -361,8 +362,9 @@
   </main>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/polling.js"></script>
   <script>
-    const socket = io();
+    const socket = createTransport();   // Haya: WebSocket or HTTP polling (client/polling.js)
     const conversations = new Map();
     const knownIds = new Set();
     const onlineUsers = new Set();   // names the server says are online
@@ -952,6 +954,18 @@
       updateThemeButton();
     });
     updateThemeButton();
+
+    // Haya (Protocol 2): switch between WebSocket and HTTP polling without logging out.
+    // The transport reconnects, and the "connect" handler below logs in again by itself.
+    const protocolButton = document.getElementById("protocolButton");
+    function updateProtocolButton() {
+      protocolButton.textContent = socket.mode === "polling" ? "Protocol: Polling" : "Protocol: WebSocket";
+    }
+    protocolButton.addEventListener("click", () => {
+      socket.switchTo(socket.mode === "polling" ? "websocket" : "polling");
+      updateProtocolButton();
+    });
+    updateProtocolButton();
 
     // Log out: forget everything on this page and reconnect as nobody.
     // Disconnecting makes the server remove us from its online list.
