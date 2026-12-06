@@ -3,9 +3,11 @@ const fs = require("fs");
 const path = require("path");
 const { Server } = require("socket.io");
 const database = require("./database");
+const polling = require("./polling"); // Haya: Protocol 2 (HTTP polling)
 
 // Part 1: HTTP. Any phone that opens the address gets the chat page
 const server = http.createServer((req, res) => {
+  if (polling.handleHttp(req, res)) return; // Haya: /poll/... routes
   if (req.url === "/logo.png") {
     const logo = path.join(__dirname, "..", "client", "logo.png");
     fs.readFile(logo, (err, data) => {
@@ -27,7 +29,8 @@ const server = http.createServer((req, res) => {
 const io = new Server(server);
 const users = Object.create(null); // name -> that phone's connection
 
-io.on("connection", (socket) => {
+// Runs for every new connection: a Socket.IO socket (Protocol 1) or a polling client (Protocol 2)
+function onConnection(socket) {
   socket.on("message", (m) => {
     if (!m || typeof m !== "object" || Array.isArray(m)) {
       socket.emit("message", { type: "error", reason: "Message must be a JSON object." });
@@ -123,6 +126,8 @@ io.on("connection", (socket) => {
   socket.on("disconnect", () => {
     if (socket.data.name && users[socket.data.name] === socket) delete users[socket.data.name];
   });
-});
+}
+io.on("connection", onConnection);
+polling.setup(onConnection); // Haya: polling clients go through the same rules
 
 server.listen(3000, () => console.log("Komyo server running on port 3000"));
