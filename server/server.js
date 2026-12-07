@@ -9,7 +9,7 @@ const stats = require("./stats");     // Haya: live server metrics
 // Part 1: HTTP. Any phone that opens the address gets the chat page
 const server = http.createServer((req, res) => {
   if (polling.handleHttp(req, res)) return; // Haya: /poll/... routes
-    if (stats.handleHttp(req, res)) return;   // Haya: /stats and /stats.html
+  if (stats.handleHttp(req, res)) return;   // Haya: /stats and /stats.html
   if (req.url === "/logo.png") {
     const logo = path.join(__dirname, "..", "client", "logo.png");
     fs.readFile(logo, (err, data) => {
@@ -131,6 +131,6 @@ function onConnection(socket) {
 }
 io.on("connection", onConnection);
 polling.setup(onConnection); // Haya: polling clients go through the same rules
-stats.setup(io); // Haya: count WebSocket traffic for the stats page
+stats.setup(io, polling.sessionCount); // Haya: count traffic of both protocols for the stats page
 
 server.listen(3000, () => console.log("Komyo server running on port 3000"));

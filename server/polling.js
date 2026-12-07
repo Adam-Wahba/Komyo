@@ -19,6 +19,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const stats = require("./stats");   // count polling traffic for the stats page
 
 const POLL_TIMEOUT = 10000;      // no poll for 10 s = the phone is gone (like a closed socket)
 const MAX_BODY = 64 * 1024;      // refuse request bodies bigger than 64 KB
@@ -47,6 +48,7 @@ class PollClient {
   emit(event, frame) {
     if (!this.connected || event !== "message") return;
     this.queue.push({ seq: this.nextSeq, frame: frame });
+    stats.countFrame("polling", "out", frame);
     this.nextSeq = this.nextSeq + 1;
   }
 
@@ -79,8 +81,18 @@ function setup(connectionHandler) {
 }
 
 function sendJson(res, status, body) {
-  res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-  res.end(JSON.stringify(body));
+  const text = JSON.stringify(body);
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "Content-Length": Buffer.byteLength(text)   // also lets the stats page count the bytes
+  });
+  res.end(text);
+}
+
+// How many phones are using polling right now (for the stats page).
+function sessionCount() {
+  return sessions.size;
 }
 
 // Read the request body (the JSON frame) and call done(frame), or answer 400 if it is bad.
@@ -114,6 +126,7 @@ function handleHttp(req, res) {
   }
 
   if (!url.pathname.startsWith("/poll/")) return false;
+  stats.countHttp(req, res);     // every polling request and answer, headers included
 
   // 1. Open a session. The id is long and random, so nobody can guess it and read your messages.
   if (url.pathname === "/poll/connect" && req.method === "POST") {
@@ -132,6 +145,7 @@ function handleHttp(req, res) {
   // 2. Phone -> server: one frame, handled exactly like a WebSocket "message".
   if (url.pathname === "/poll/send" && req.method === "POST") {
     readJson(req, res, (frame) => {
+      stats.countFrame("polling", "in", frame);
       if (client.connected) client.fire("message", frame);
       sendJson(res, 200, { ok: true });
     });
@@ -163,4 +177,4 @@ function handleHttp(req, res) {
   return true;
 }
 
-module.exports = { setup, handleHttp };
+module.exports = { setup, handleHttp, sessionCount };
