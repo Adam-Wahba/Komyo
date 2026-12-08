@@ -37,11 +37,14 @@
       --teal-bright: #19b3a3;
       --teal-soft: #e3f3f1;
       --on-teal: #ffffff;
-      --on-teal-meta: rgba(255, 255, 255, 0.8);
+      --on-teal-meta: #ffffff;
       --avatar: #dfe7e6;
       --red: #b3392b;
       --red-soft: #fbecea;
       --red-line: #ecc4bd;
+      --orange: #b2502a;
+      --orange-soft: #fbeee8;
+      --orange-line: #efc9b8;
 
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
       color: var(--ink);
@@ -59,11 +62,14 @@
       --teal-bright: #2fd0be;
       --teal-soft: #173a3d;
       --on-teal: #0b1a1f;
-      --on-teal-meta: rgba(11, 26, 31, 0.75);
+      --on-teal-meta: #0b1a1f;
       --avatar: #263941;
       --red: #ff8f80;
       --red-soft: #3a2220;
       --red-line: #5e2f2a;
+      --orange: #f2925f;
+      --orange-soft: #3a2a20;
+      --orange-line: #5e3a2a;
       color-scheme: dark;
     }
     * { box-sizing: border-box; }
@@ -126,10 +132,42 @@
     .member:hover { background: var(--bg); }
     .member input { width: 18px; height: 18px; margin: 0; accent-color: var(--teal); }
     .member .avatar { width: 32px; height: 32px; font-size: 14px; }
+    /* Malak (group chat): square avatar for groups, and the sender's name above their bubble */
+    .avatar.group { border-radius: var(--radius-m); background: var(--teal-soft); color: var(--teal); }
+    .sender { margin-bottom: 2px; color: var(--teal); font-size: 12px; font-weight: 600; }
+    .join-label { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+    .join-row { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+    .join-row input { flex: 1; min-width: 0; }
     .group-notice { min-height: 20px; margin-bottom: var(--space-3); color: var(--muted); font-size: 13px; line-height: 1.5; }
     .panel-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
     .list-label { margin: var(--space-3) var(--space-5) var(--space-2); color: var(--faint); font-size: 12px; font-weight: 600; }
     .contact-list { flex: 1; overflow-y: auto; padding: 0 var(--space-2) var(--space-2); }
+
+    /* Chats / People tabs and the friends list (screen only for now) */
+    .side-tabs { display: flex; gap: var(--space-1); margin: var(--space-3) var(--space-4) var(--space-2); padding: var(--space-1); border-radius: var(--radius-m); background: var(--bg); }
+    .side-tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 36px; border: 0; border-radius: var(--radius-s); background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .side-tab:hover { color: var(--ink); }
+    .side-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(10, 20, 25, 0.12); }
+    :root[data-theme="dark"] .side-tab.active { background: var(--avatar); }
+    .side-tab .badge { min-width: 18px; height: 18px; padding: 0 var(--space-1); font-size: 11px; line-height: 18px; }
+    .people-search { margin: 0 var(--space-4) var(--space-2); padding: var(--space-2) var(--space-3); font-size: 14px; }
+    .preview-note { margin: 0 var(--space-2) var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--teal-soft); color: var(--teal-hover); font-size: 13px; line-height: 1.4; }
+    .people-label { margin: var(--space-3) var(--space-3) var(--space-1); color: var(--faint); font-size: 12px; font-weight: 600; }
+    .people-empty { padding: var(--space-1) var(--space-3) var(--space-2); color: var(--muted); font-size: 13px; }
+    .person { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); }
+    .person:hover { background: var(--bg); }
+    .person.request { background: var(--teal-soft); }
+    .person-text { flex: 1; min-width: 0; }
+    .person-name { display: block; overflow: hidden; font-size: 15px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+    .person-sub { display: block; overflow: hidden; color: var(--faint); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+    .person-sub.online { color: var(--teal); }
+    .pill { flex: none; padding: var(--space-1) var(--space-3); border: 1px solid var(--teal); border-radius: var(--radius-m); background: var(--surface); color: var(--teal); font-size: 13px; font-weight: 600; }
+    .pill:hover { background: var(--teal-soft); }
+    .pill.solid { background: var(--teal); color: var(--on-teal); }
+    .pill.solid:hover { background: var(--teal-hover); }
+    .pill.muted { border-color: var(--line); color: var(--muted); }
+    .pill-x { flex: none; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); font-size: 14px; line-height: 1; }
+    .pill-x:hover { color: var(--red); border-color: var(--red-line); }
     .contact { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3); border: 0; border-radius: var(--radius-m); background: transparent; text-align: left; }
     .contact:hover { background: var(--bg); }
     .contact.active { background: var(--teal-soft); }
@@ -172,6 +210,16 @@
     .error-bar button { border: 0; background: none; color: var(--red); font-size: 13px; font-weight: 600; }
     .composer { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--line); background: var(--surface); }
     .composer input { flex: 1; min-width: 0; }
+    .icon-button { display: grid; place-items: center; width: 44px; min-height: 44px; flex: none; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--teal-soft); color: var(--teal); }
+    .icon-button:not(:disabled):hover { border-color: var(--teal); }
+    .icon-button:disabled { opacity: 0.5; }
+
+    /* Photos: the picture sits inside the bubble; tapping it opens it full size */
+    .message.photo { padding: var(--space-1); }
+    .message.photo .meta { padding: 0 var(--space-2) 2px; }
+    .photo-img { display: block; max-width: min(240px, 100%); max-height: 320px; border-radius: var(--radius-m); cursor: zoom-in; }
+    .viewer { cursor: zoom-out; background: rgba(10, 20, 25, 0.85); }
+    .viewer img { max-width: 100%; max-height: calc(100dvh - 32px); border-radius: var(--radius-m); }
 
     /* Chat header button, reply, reactions, tapped-bubble actions */
     .head-button { margin-left: auto; padding: var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--teal); font-size: 14px; font-weight: 600; }
@@ -221,12 +269,60 @@
     .ttt button { aspect-ratio: 1; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--bg); font-size: 32px; font-weight: 600; }
     .ttt button:not(:disabled):hover { background: var(--teal-soft); }
     .ttt button.x { color: var(--teal); }
-    .ttt button.o { color: var(--ink); }
+    .ttt button.o { color: var(--orange); }
+    .ttt button.win { border-color: var(--teal); background: var(--teal); color: var(--on-teal); }
+    .ttt button.win.o { border-color: var(--orange); background: var(--orange); color: var(--on-teal); }
+    .ttt button:disabled { opacity: 1; }
+
+    /* Result banner: who won, how, and the score so far */
+    .game-banner { display: grid; justify-items: center; gap: 2px; margin-bottom: var(--space-4); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--bg); text-align: center; }
+    .game-banner.win { border-color: var(--teal); background: var(--teal); color: var(--on-teal); }
+    .game-banner.lose { border-color: var(--orange-line); background: var(--orange-soft); color: var(--orange); }
+    .banner-title { font-size: 22px; font-weight: 600; }
+    .banner-detail { font-size: 14px; }
+    .banner-score { margin-top: var(--space-2); padding: 2px var(--space-3); border-radius: var(--radius-s); background: color-mix(in srgb, currentColor 12%, transparent); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .you-are { display: flex; justify-content: center; gap: var(--space-4); margin: 0 0 var(--space-3); font-size: 13px; font-weight: 600; }
+    .you-are .x { color: var(--teal); }
+    .you-are .o { color: var(--orange); }
+
+    /* Rock paper scissors: real pictures, then a "you vs them" reveal */
+    .rps .pick-emoji { display: block; margin-bottom: var(--space-1); font-size: 34px; line-height: 1; }
+    .rps-reveal { display: flex; align-items: center; justify-content: space-around; margin-bottom: var(--space-4); }
+    .hand { display: grid; justify-items: center; gap: var(--space-1); font-size: 13px; font-weight: 600; }
+    .hand-emoji { display: grid; place-items: center; width: 76px; height: 76px; border: 2px solid var(--line); border-radius: var(--radius-l); background: var(--bg); font-size: 40px; }
+    .hand.won .hand-emoji { border-color: var(--teal); background: var(--teal-soft); }
+    .vs { color: var(--faint); font-weight: 600; }
+
+    /* Reaction duel result: one bar per player, shorter = faster */
+    .duel-bars { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+    .duel-row { display: grid; grid-template-columns: 72px 1fr 76px; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .duel-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .duel-row span:last-child { text-align: right; }
+    .duel-track { height: 14px; border-radius: 7px; background: var(--bg); }
+    .duel-bar { height: 100%; border-radius: 7px; background: var(--avatar); }
+    .duel-bar.best { background: var(--teal); }
+    .duel-bar.foul { background: var(--orange); }
     .duel { width: 100%; height: 180px; margin-bottom: var(--space-4); border: 0; border-radius: var(--radius-l); background: var(--avatar); color: var(--ink); font-size: 20px; font-weight: 600; touch-action: manipulation; }
     .duel.go { background: var(--teal); color: var(--on-teal); }
     .rps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin-bottom: var(--space-4); }
     .rps button { padding: var(--space-4) var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--bg); font-weight: 600; }
     .rps button:not(:disabled):hover, .rps button.picked { background: var(--teal-soft); border-color: var(--teal); }
+
+    /* Komyo, the mascot. Fixed on screen; placeKomyo() puts him at the bottom of the chat list
+       (or, on a phone's chat screen, at the bottom of the messages), so he never covers anything. */
+    .komyo { --komyo-size: 96px; position: fixed; z-index: 5; display: flex; align-items: flex-end; gap: var(--space-1); pointer-events: none; }
+    .komyo.small { --komyo-size: 56px; }
+    .komyo-btn { flex: none; padding: 0; border: 0; background: none; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .komyo-btn img { display: block; height: var(--komyo-size); width: auto; transform-origin: 50% 100%; user-select: none; -webkit-user-drag: none; }
+    .komyo-btn img.hop { animation: komyo-hop 0.5s ease; }
+    .komyo-btn img.wiggle { animation: komyo-wiggle 0.6s ease; }
+    .komyo-btn img.spin { animation: komyo-spin 0.7s ease; }
+    .komyo-say { max-width: min(240px, calc(100vw - var(--komyo-size) - 40px)); margin-bottom: calc(var(--komyo-size) * 0.55); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-l) var(--radius-l) var(--radius-l) var(--radius-s); background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.4; white-space: pre-line; box-shadow: 0 6px 18px rgba(10, 20, 25, 0.14); opacity: 0; transform: translateY(4px) scale(0.96); transform-origin: 0 100%; transition: opacity 0.2s, transform 0.2s; }
+    .komyo-say.show { opacity: 1; transform: none; pointer-events: auto; }
+    @keyframes komyo-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } 70% { transform: translateY(0) scaleY(0.94); } }
+    @keyframes komyo-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+    @keyframes komyo-spin { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .komyo-btn img, .komyo-btn img.hop, .komyo-btn img.wiggle, .komyo-btn img.spin { animation: none; } }
 
     @media (max-width: 760px) {
       .log-panel { right: 0; bottom: 0; width: 100vw; border-radius: var(--radius-l) var(--radius-l) 0 0; }
@@ -286,8 +382,14 @@
         <button type="submit">New chat</button>
       </form>
       <button id="newGroupButton" class="new-group" type="button">New group</button>
-      <div class="list-label">Chats</div>
+      <div class="side-tabs" role="tablist" aria-label="Chats or people">
+        <button id="chatsTab" class="side-tab active" type="button" role="tab" aria-selected="true">Chats</button>
+        <button id="peopleTab" class="side-tab" type="button" role="tab" aria-selected="false">People <span id="requestBadge" class="badge" hidden></span></button>
+      </div>
+      <input id="peopleSearch" class="people-search" placeholder="Search people" aria-label="Search people" autocomplete="off" hidden>
       <div id="contactList" class="contact-list"></div>
+      <!-- Friends list: screen only for now. Requests aren't sent until the protocol + database part is added. -->
+      <div id="peopleList" class="contact-list" hidden></div>
       <div class="me">
         <span>Signed in as <strong id="myNameLabel"></strong></span>
         <button id="themeButton" class="quiet" type="button">Dark mode</button>
@@ -317,7 +419,15 @@
         <div><span class="reply-label">Replying to <strong id="replyName"></strong></span><span id="replyText" class="reply-text"></span></div>
         <button id="replyCancel" class="quiet" type="button">Cancel</button>
       </div>
+      <div id="editBar" class="reply-bar" hidden>
+        <div><span class="reply-label">Editing message</span><span id="editOldText" class="reply-text"></span></div>
+        <button id="editCancel" class="quiet" type="button">Cancel</button>
+      </div>
       <form id="composer" class="composer">
+        <button id="photoButton" class="icon-button" type="button" disabled aria-label="Send a photo" title="Send a photo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+        </button>
+        <input id="photoInput" type="file" accept="image/*" hidden>
         <input id="messageText" placeholder="Message" autocomplete="off" disabled aria-label="Message">
         <button class="primary" type="submit" disabled>Send</button>
       </form>
@@ -334,6 +444,20 @@
       <div id="logList" class="log-list"></div>
     </aside>
 
+    <!-- Komyo the mascot (picture made with Gemini from the logo, stored in this file so it works with no internet).
+         One click: something random. Double click: who is online. -->
+    <div id="komyo" class="komyo">
+      <button id="komyoButton" class="komyo-btn" type="button" aria-label="Komyo. Click for a surprise, double-click to see who is online">
+        <img id="komyoImg" alt="" draggable="false" src="data:image/webp;base64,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">
+      </button>
+      <div id="komyoSay" class="komyo-say" role="status" aria-live="polite"></div>
+    </div>
+
+    <!-- Full-size photo. Tap anywhere to close. -->
+    <div id="photoViewer" class="overlay viewer" hidden>
+      <img id="photoViewerImg" alt="Photo">
+    </div>
+
     <!-- Mini games: one panel for every game. -->
     <div id="gamePanel" class="overlay" hidden>
       <div class="panel game-panel" role="dialog" aria-labelledby="gameTitle">
@@ -344,7 +468,7 @@
       </div>
     </div>
 
-    <!-- New group: screen only. Malak's group chat will plug into createGroup() below. -->
+    <!-- Malak (group chat): create a group with some members, or join an existing group by its name. -->
     <div id="groupPanel" class="overlay" hidden>
       <form id="groupForm" class="panel" role="dialog" aria-labelledby="groupTitle">
         <h2 id="groupTitle">New group</h2>
@@ -357,6 +481,11 @@
         <div class="panel-actions">
           <button id="groupCancel" class="quiet" type="button">Cancel</button>
           <button id="groupCreate" class="primary" type="submit" disabled>Create group</button>
+        </div>
+        <div class="field join-label">Or join a group someone else made</div>
+        <div class="join-row">
+          <input id="joinName" maxlength="40" autocomplete="off" placeholder="Group name" aria-label="Name of the group to join">
+          <button id="groupJoin" class="quiet" type="button" disabled>Join</button>
         </div>
       </form>
     </div>
@@ -387,7 +516,8 @@
     // Every frame we send goes through send(), and every frame we get is logged on arrival,
     // so the log panel shows the whole protocol live, like a tiny Wireshark.
     const logLines = [];
-    const netStats = { sent: 0, resent: 0, lost: 0, rtts: [] };
+    // delivered: ms from sending until the receiver acked (in a group: until EVERY member acked). Malak's scalability metric.
+    const netStats = { sent: 0, resent: 0, lost: 0, rtts: [], delivered: [] };
     let lossPercent = 0;             // 0-50, set by the slider in the log panel
 
     // Only the frames our reliability code protects can be "lost": msg, ack and tic-tac-toe moves.
@@ -412,6 +542,7 @@
       delete shown.type;                     // the type has its own column
       if (shown.password) shown.password = "•••";
       if (frame.type === "history") shown.messages = "[" + (frame.messages || []).length + " saved messages]";
+      if (isPhoto(shown.text)) shown.text = "[photo, " + Math.round(shown.text.length / 1024) + " KB]";
       const label = frame.type === "game" ? "game:" + frame.action : frame.type;
       logLines.push({ time: Date.now(), direction: direction, type: label, error: frame.type === "error", text: JSON.stringify(shown), lost: lost });
       if (logLines.length > 200) logLines.shift();
@@ -440,7 +571,10 @@
       }, ACK_TIMEOUT);
     }
 
-    const contacts = new Set();
+    const contacts = new Set();      // chat list keys: a username, or "group:<name>" for a group
+    // Malak (group chat): "group:<name>" -> its member list, from the server's "groups" / "group" frames.
+    const groups = new Map();
+    let groupPending = false;        // waiting for the server to answer our create/join
     let myName = "";
     let currentContact = "";
     let credentials = null;
@@ -450,6 +584,7 @@
     let lastTypingSent = 0;
     let selectedId = null;      // the bubble that was tapped (shows reactions / Reply / timing)
     let replyTarget = null;     // { id, from, text } of the message being replied to
+    let editTarget = null;      // our own message being edited, or null
 
     let deviceId = localStorage.getItem("komyo-device-id");
     if (!deviceId) {
@@ -464,7 +599,8 @@
     const contactList = document.getElementById("contactList");
     const messagesView = document.getElementById("messages");
     const messageInput = document.getElementById("messageText");
-    const sendButton = document.querySelector("#composer button");
+    const sendButton = document.querySelector("#composer button[type=submit]");
+    const photoButton = document.getElementById("photoButton");
     const errorBar = document.getElementById("errorBar");
 
     // ---------- Small helpers ----------
@@ -514,6 +650,16 @@
       return list[list.length - 1];
     }
 
+    // Malak (group chat): a group chat is keyed "group:<name>", exactly the "to" of its messages.
+    function isGroup(key) {
+      return typeof key === "string" && key.startsWith("group:");
+    }
+
+    // What to show for a chat-list key: "group:Team" -> "Team", "Adam" -> "Adam".
+    function displayName(key) {
+      return isGroup(key) ? key.slice("group:".length) : key;
+    }
+
     function addContact(name) {
       if (!name || name === myName) return;
       contacts.add(name);
@@ -523,13 +669,14 @@
 
     function makeAvatar(name) {
       const avatar = document.createElement("span");
-      avatar.className = "avatar" + (onlineUsers.has(name) ? " online" : "");
-      avatar.textContent = name.slice(0, 1).toUpperCase();
+      avatar.className = "avatar" + (isGroup(name) ? " group" : (onlineUsers.has(name) ? " online" : ""));
+      avatar.textContent = displayName(name).slice(0, 1).toUpperCase();
       return avatar;
     }
 
     // ---------- Contact list ----------
     function renderContacts() {
+      renderPeople();   // the People tab shows online dots too, so keep it in step
       // Total unread in the browser tab title, e.g. "(3) Komyo".
       let totalUnread = 0;
       for (const name in unread) totalUnread = totalUnread + unread[name];
@@ -556,7 +703,7 @@
         text.className = "contact-text";
         const label = document.createElement("span");
         label.className = "contact-name";
-        label.textContent = name;
+        label.textContent = displayName(name);
         const preview = document.createElement("span");
         preview.className = "preview";
         const last = lastMessage(name);
@@ -564,7 +711,9 @@
           preview.textContent = "typing…";
           preview.classList.add("typing");
         } else {
-          preview.textContent = last ? (last.from === myName ? "You: " : "") + last.text : "No messages yet";
+          // In a group the preview also says who wrote the last message: "Adam: hi".
+          const who = !last ? "" : (last.from === myName ? "You: " : (isGroup(name) ? last.from + ": " : ""));
+          preview.textContent = last ? who + shortText(last) : (isGroup(name) ? "New group" : "No messages yet");
         }
         text.append(label, preview);
         button.append(makeAvatar(name), text);
@@ -577,6 +726,18 @@
         button.addEventListener("click", () => openConversation(name));
         contactList.append(button);
       });
+    }
+
+    // ---------- Photos ----------
+    // A photo is a normal msg whose text is the picture written as text (a "data URL").
+    // So resend, acks, the database and offline sync all work for photos with no extra code.
+    function isPhoto(text) {
+      return typeof text === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(text);
+    }
+
+    // Short words for a message: used in the chat list preview and reply quotes.
+    function shortText(message) {
+      return isPhoto(message.text) ? "Photo" : message.text;
     }
 
     // ---------- Messages ----------
@@ -602,7 +763,9 @@
       }
       const messages = conversations.get(currentContact) || [];
       if (!messages.length) {
-        showPlaceholder("No messages yet. Say hello to " + currentContact + ".");
+        showPlaceholder(isGroup(currentContact)
+          ? "No messages yet. Say hello to everyone in " + displayName(currentContact) + "."
+          : "No messages yet. Say hello to " + currentContact + ".");
         return;
       }
       messagesView.replaceChildren();
@@ -611,7 +774,7 @@
       if (newLine && newLine.name === currentContact) {
         let found = 0;
         for (let i = messages.length - 1; i >= 0; i--) {
-          if (messages[i].from === currentContact) found = found + 1;
+          if (messages[i].from !== myName) found = found + 1;   // their messages (in a group: anyone but me)
           if (found === newLine.count) { newLineBefore = i; break; }
         }
       }
@@ -636,8 +799,28 @@
 
         const bubble = document.createElement("article");
         bubble.className = "message" + (message.from === myName ? " mine" : "") + (grouped ? " grouped" : "");
+        // Malak (group chat): in a group, show who wrote it above the first bubble of each run.
+        if (isGroup(currentContact) && message.from !== myName && !grouped) {
+          const sender = document.createElement("div");
+          sender.className = "sender";
+          sender.textContent = message.from;
+          bubble.append(sender);
+        }
         const body = document.createElement("div");
-        body.textContent = message.text;
+        if (isPhoto(message.text)) {
+          bubble.classList.add("photo");
+          const img = document.createElement("img");
+          img.className = "photo-img";
+          img.src = message.text;
+          img.alt = "Photo from " + (message.from === myName ? "you" : message.from);
+          img.addEventListener("click", (event) => {
+            event.stopPropagation();   // open the photo, don't select the bubble
+            openPhoto(message.text);
+          });
+          body.append(img);
+        } else {
+          body.textContent = message.text;
+        }
         // Reply-to: a small quote of the message this one answers.
         // replyTo is just the id of the quoted message (saved in the database by Essaily's code).
         if (typeof message.replyTo === "string" && message.replyTo) {
@@ -647,13 +830,13 @@
           const who = document.createElement("strong");
           who.textContent = quoted ? (quoted.from === myName ? "You" : quoted.from) : "Reply";
           const said = document.createElement("span");
-          said.textContent = quoted ? quoted.text : "to an earlier message";
+          said.textContent = quoted ? shortText(quoted) : "to an earlier message";
           quote.append(who, said);
           bubble.append(quote);
         }
         const meta = document.createElement("div");
         meta.className = "meta";
-        meta.textContent = formatTime(message.time);
+        meta.textContent = formatTime(message.time) + (message.edited ? " · edited" : "");
         if (message.from === myName) {
           const status = messageStatus[message.id];
           if (status === "sending") meta.textContent += " · sending…";
@@ -714,6 +897,14 @@
       reply.textContent = "Reply";
       reply.addEventListener("click", () => startReply(message));
       buttons.append(reply);
+      if (canEdit(message)) {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "quiet";
+        edit.textContent = "Edit";
+        edit.addEventListener("click", () => startEdit(message));
+        buttons.append(edit);
+      }
       row.append(buttons);
       if (message.from === myName) {
         const timing = document.createElement("div");
@@ -749,7 +940,8 @@
 
     // ---------- Reply-to ----------
     function startReply(message) {
-      replyTarget = { id: message.id, from: message.from, text: message.text.slice(0, 80) };
+      cancelEdit();
+      replyTarget = { id: message.id, from: message.from, text: shortText(message).slice(0, 80) };
       document.getElementById("replyName").textContent = message.from === myName ? "yourself" : message.from;
       document.getElementById("replyText").textContent = replyTarget.text;
       document.getElementById("replyBar").hidden = false;
@@ -763,9 +955,72 @@
       document.getElementById("replyBar").hidden = true;
     }
 
+    // ---------- Editing ----------
+    // Only your own text messages, and only once the server has acked them
+    // (while a message is still being resent, changing it would mix up the copies).
+    function canEdit(message) {
+      return message.from === myName && !isPhoto(message.text) && !waitingForAck[message.id]
+        && messageStatus[message.id] !== "not sent" && !isGroup(message.to);   // group edits aren't saved by the server
+    }
+
+    function startEdit(message) {
+      cancelReply();
+      editTarget = message;
+      document.getElementById("editOldText").textContent = message.text;
+      document.getElementById("editBar").hidden = false;
+      sendButton.textContent = "Save";
+      messageInput.value = message.text;
+      selectedId = null;
+      renderMessages(true);
+      messageInput.focus();
+    }
+
+    function cancelEdit() {
+      if (!editTarget) return;
+      editTarget = null;
+      document.getElementById("editBar").hidden = true;
+      sendButton.textContent = "Send";
+      messageInput.value = "";
+    }
+
+    // Change our copy, then tell the other person: { type: "edit", id, from, to, text }.
+    function saveEdit(text) {
+      const message = editTarget;
+      cancelEdit();
+      if (text === message.text) return;   // nothing changed
+      message.text = text;
+      message.edited = true;
+      send({ type: "edit", id: message.id, from: myName, to: message.to, text: text });
+      renderContacts();
+      renderMessages(true);
+    }
+
+    // They edited one of their messages. Only accept it if that message really is theirs.
+    function applyEdit(m) {
+      if (typeof m.id !== "string" || typeof m.text !== "string" || !m.text.trim() || isPhoto(m.text)) return;
+      const message = conversationFor(m.from).find((item) => item.id === m.id);
+      if (!message || message.from !== m.from || isPhoto(message.text)) return;
+      message.text = m.text;
+      message.edited = true;
+      renderContacts();
+      if (currentContact === m.from) renderMessages(true);
+    }
+
     // "Online" / "Offline" / "typing…" under the name of the open chat.
     function updateHeaderStatus() {
       if (!currentContact) return;
+      // Malak (group chat): a group has no "online" or "typing": show its members and how many are online.
+      if (isGroup(currentContact)) {
+        const members = groups.get(currentContact) || [];
+        const onlineNow = members.filter((name) => onlineUsers.has(name)).length;
+        const subtitle = document.getElementById("conversationSubtitle");
+        subtitle.textContent = members.length + " members · " + onlineNow + " online · " + members.join(", ");
+        subtitle.className = "conv-status";
+        const avatar = document.getElementById("conversationAvatar");
+        avatar.hidden = false;
+        avatar.className = "avatar group";
+        return;
+      }
       const online = onlineUsers.has(currentContact);
       const subtitle = document.getElementById("conversationSubtitle");
       const typing = Boolean(typingTimers[currentContact]);
@@ -809,16 +1064,17 @@
     function openConversation(name) {
       if (name === myName) return;
       newLine = unread[name] ? { name: name, count: unread[name] } : null;
-      if (name !== currentContact) { selectedId = null; cancelReply(); }
+      if (name !== currentContact) { selectedId = null; cancelReply(); cancelEdit(); }
       currentContact = name;
       unread[name] = 0;
       addContact(name);
-      document.getElementById("conversationName").textContent = name;
-      document.getElementById("conversationAvatar").textContent = name.slice(0, 1).toUpperCase();
+      document.getElementById("conversationName").textContent = displayName(name);
+      document.getElementById("conversationAvatar").textContent = displayName(name).slice(0, 1).toUpperCase();
       updateHeaderStatus();
       messageInput.disabled = false;
       sendButton.disabled = false;
-      document.getElementById("playButton").hidden = false;
+      photoButton.disabled = false;
+      document.getElementById("playButton").hidden = isGroup(name);   // games are one-to-one
       chatView.classList.remove("show-contacts");
       renderContacts();
       renderMessages();
@@ -829,7 +1085,8 @@
     // isNew = true for a live "msg" from the server, false for history.
     function acceptMessage(message, isNew) {
       if (!message || typeof message.id !== "string" || !message.from || !message.to) return;
-      const peer = message.from === myName ? message.to : message.from;
+      // Malak (group chat): a group message belongs to the group's chat, whoever sent it.
+      const peer = isGroup(message.to) ? message.to : (message.from === myName ? message.to : message.from);
       addContact(peer);
       if (!knownIds.has(message.id)) {
         knownIds.add(message.id);
@@ -839,7 +1096,7 @@
         if (isNew && message.from !== myName && !chatIsOpen) unread[peer] = (unread[peer] || 0) + 1;
       }
       // Their message arrived, so they've stopped typing.
-      if (message.from === peer) stopTyping(peer);
+      if (!isGroup(peer) && message.from === peer) stopTyping(peer);
       renderContacts();
       if (currentContact === peer) renderMessages();
       if (isNew && message.from === peer && currentContact === peer) sendSeen(peer);
@@ -862,7 +1119,7 @@
     }
 
     messageInput.addEventListener("input", () => {
-      if (!currentContact || !messageInput.value.trim()) return;
+      if (!currentContact || isGroup(currentContact) || !messageInput.value.trim()) return;   // no typing hint in groups
       if (Date.now() - lastTypingSent < TYPING_EVERY) return;
       lastTypingSent = Date.now();
       send({ type: "typing", from: myName, to: currentContact });
@@ -916,7 +1173,7 @@
     document.getElementById("addContactForm").addEventListener("submit", (event) => {
       event.preventDefault();
       const name = document.getElementById("newContact").value.trim();
-      if (!name) return;
+      if (!name || isGroup(name)) return;   // groups are opened from the list or the New group panel
       document.getElementById("newContact").value = "";
       openConversation(name);
     });
@@ -925,6 +1182,14 @@
       event.preventDefault();
       const text = messageInput.value.trim();
       if (!text || !currentContact) return;
+      if (editTarget) { saveEdit(text); messageInput.focus(); return; }
+      sendNewMessage(text);
+      messageInput.value = "";
+      messageInput.focus();
+    });
+
+    // Builds a new msg (fresh id) and sends it. Used for typed text and for photos.
+    function sendNewMessage(text) {
       const key = `komyo-counter:${myName}:${deviceId}`;
       const counter = Number(localStorage.getItem(key) || 0) + 1;
       localStorage.setItem(key, counter);
@@ -935,9 +1200,45 @@
       sendMsg(message);               // first, so the status is "sending…" when the bubble is drawn
       acceptMessage(message, false);
       lastTypingSent = 0;
-      messageInput.value = "";
-      messageInput.focus();
+    }
+
+    // ---------- Sending a photo ----------
+    // Phone photos are often 3-5 MB. We redraw them smaller on a canvas and save as JPEG,
+    // so one photo is about 100-300 KB. The server refuses frames over 2 MB.
+    const PHOTO_MAX_SIDE = 1280;     // longest side in pixels
+    const PHOTO_MAX_CHARS = 1500000; // about 1.1 MB of picture, safely under the 2 MB frame limit
+
+    photoButton.addEventListener("click", () => document.getElementById("photoInput").click());
+
+    document.getElementById("photoInput").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      event.target.value = "";       // so picking the same photo again still works
+      if (!file || !currentContact) return;
+      if (!file.type.startsWith("image/")) { showError("That file isn't a photo."); return; }
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        let dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+        if (dataUrl.length > PHOTO_MAX_CHARS) dataUrl = canvas.toDataURL("image/jpeg", 0.5);
+        if (dataUrl.length > PHOTO_MAX_CHARS) { showError("That photo is too big to send."); return; }
+        sendNewMessage(dataUrl);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); showError("Couldn't open that photo."); };
+      img.src = url;
     });
+
+    const photoViewer = document.getElementById("photoViewer");
+    function openPhoto(src) {
+      document.getElementById("photoViewerImg").src = src;
+      photoViewer.hidden = false;
+    }
+    photoViewer.addEventListener("click", () => { photoViewer.hidden = true; });
 
     document.getElementById("contactsButton").addEventListener("click", () => chatView.classList.add("show-contacts"));
     document.getElementById("errorClose").addEventListener("click", () => { errorBar.hidden = true; });
@@ -979,15 +1280,24 @@
       newLine = null;
       closeGame();
       cancelReply();
+      cancelEdit();
+      for (const name in friendState) delete friendState[name];
+      friendRequests.length = 0;
+      peopleSearch.value = "";
+      showTab("chats");
+      komyoGreeted = false;                 // greet the next person who logs in
+      komyoSayBox.classList.remove("show");
       selectedId = null;
       logPanel.hidden = true;
       document.getElementById("playButton").hidden = true;
-      [waitingForAck, messageStatus, unread, typingTimers, lastSeenSent, rttInfo, reactions].forEach((store) => {
+      [waitingForAck, messageStatus, unread, typingTimers, lastSeenSent, rttInfo, reactions, scores].forEach((store) => {
         for (const key in store) delete store[key];
       });
-      conversations.clear(); knownIds.clear(); contacts.clear(); onlineUsers.clear();
+      conversations.clear(); knownIds.clear(); contacts.clear(); onlineUsers.clear(); groups.clear();
+      groupPending = false;
       credentials = null; myName = ""; currentContact = "";
-      messageInput.disabled = true; sendButton.disabled = true;
+      messageInput.disabled = true; sendButton.disabled = true; photoButton.disabled = true;
+      photoViewer.hidden = true;
       document.getElementById("conversationName").textContent = "No chat open";
       document.getElementById("conversationSubtitle").textContent = "Pick someone on the left";
       document.getElementById("conversationSubtitle").className = "conv-status";
@@ -1004,7 +1314,7 @@
       socket.connect();
     });
 
-    // ---------- New group (screen only) ----------
+    // ---------- Malak (group chat): New group / Join group panel ----------
     const groupPanel = document.getElementById("groupPanel");
     const groupCreate = document.getElementById("groupCreate");
 
@@ -1015,19 +1325,23 @@
     function updateGroupForm() {
       const members = chosenMembers();
       document.getElementById("memberCount").textContent = members.length + " selected";
-      groupCreate.disabled = !document.getElementById("groupName").value.trim() || members.length === 0;
+      // Members are optional: others can also join later by typing the group's name.
+      groupCreate.disabled = groupPending || !document.getElementById("groupName").value.trim();
+      document.getElementById("groupJoin").disabled = groupPending || !document.getElementById("joinName").value.trim();
     }
 
     function openGroupPanel() {
       const list = document.getElementById("memberList");
       list.replaceChildren();
-      if (!contacts.size) {
+      // People you can add: everyone you have a chat with or who is online now (not groups, not you).
+      const people = [...new Set([...contacts, ...onlineUsers])].filter((name) => !isGroup(name) && name !== myName);
+      if (!people.length) {
         const empty = document.createElement("div");
         empty.className = "group-notice";
-        empty.textContent = "Start a chat with someone first, then you can add them to a group.";
+        empty.textContent = "Nobody to add yet. Create the group anyway and others can join it by its name.";
         list.append(empty);
       }
-      [...contacts].sort((a, b) => a.localeCompare(b)).forEach((name) => {
+      people.sort((a, b) => a.localeCompare(b)).forEach((name) => {
         const row = document.createElement("label");
         row.className = "member";
         const box = document.createElement("input");
@@ -1040,20 +1354,57 @@
         list.append(row);
       });
       document.getElementById("groupName").value = "";
+      document.getElementById("joinName").value = "";
       document.getElementById("groupNotice").textContent = "";
+      groupPending = false;
       updateGroupForm();
       groupPanel.hidden = false;
       document.getElementById("groupName").focus();
     }
 
-    // TODO (Malak): send the new group to the server here, then open it like a chat ("group:<name>").
+    // Same name rule as the server: 1-40 letters, numbers, spaces, _ . or - (no ":").
+    function checkGroupName(name) {
+      if (/^[A-Za-z0-9 _.-]{1,40}$/.test(name)) return true;
+      document.getElementById("groupNotice").textContent = "Use 1–40 letters, numbers, spaces, _ . or -.";
+      return false;
+    }
+
+    // Ask the server to create the group. Its answer is a "group" frame (handled below), or an "error".
     function createGroup(name, members) {
-      document.getElementById("groupNotice").textContent =
-        "Group chat isn't connected yet, so \"" + name + "\" with " + members.join(", ") + " wasn't created.";
+      if (!checkGroupName(name)) return;
+      groupPending = true;
+      updateGroupForm();
+      document.getElementById("groupNotice").textContent = "Creating " + name + "…";
+      send({ type: "group_create", name: name, members: members });
+    }
+
+    function joinGroup(name) {
+      if (!checkGroupName(name)) return;
+      groupPending = true;
+      updateGroupForm();
+      document.getElementById("groupNotice").textContent = "Joining " + name + "…";
+      send({ type: "group_join", name: name });
+    }
+
+    // The server tells us about a group we're in: at login ("groups"), or when it is created / someone joins ("group").
+    function rememberGroup(group) {
+      if (!group || typeof group.name !== "string" || !Array.isArray(group.members)) return;
+      const key = "group:" + group.name;
+      groups.set(key, group.members);
+      addContact(key);
+      if (currentContact === key) updateHeaderStatus();
+      return key;
     }
 
     document.getElementById("newGroupButton").addEventListener("click", openGroupPanel);
     document.getElementById("groupName").addEventListener("input", updateGroupForm);
+    document.getElementById("joinName").addEventListener("input", updateGroupForm);
+    document.getElementById("groupJoin").addEventListener("click", () => joinGroup(document.getElementById("joinName").value.trim()));
+    document.getElementById("joinName").addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();   // don't submit the create form
+      if (!document.getElementById("groupJoin").disabled) joinGroup(event.target.value.trim());
+    });
     document.getElementById("groupCancel").addEventListener("click", () => { groupPanel.hidden = true; });
     groupPanel.addEventListener("click", (event) => { if (event.target === groupPanel) groupPanel.hidden = true; });
     document.addEventListener("keydown", (event) => { if (event.key === "Escape") groupPanel.hidden = true; });
@@ -1070,9 +1421,13 @@
       let average = 0;
       rtts.forEach((value) => { average = average + value; });
       average = rtts.length ? Math.round(average / rtts.length) : null;
+      let delivered = 0;
+      netStats.delivered.forEach((value) => { delivered = delivered + value; });
+      delivered = netStats.delivered.length ? Math.round(delivered / netStats.delivered.length) : null;
       document.getElementById("logStats").textContent =
         "Sent " + netStats.sent + " · Resent " + netStats.resent + " · Lost " + netStats.lost +
-        " · Avg RTT " + (average === null ? "–" : average + " ms");
+        " · Avg RTT " + (average === null ? "–" : average + " ms") +
+        " · Avg delivered " + (delivered === null ? "–" : delivered + " ms");
       const list = document.getElementById("logList");
       const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 8;
       list.replaceChildren();
@@ -1114,6 +1469,7 @@
       document.getElementById("lossValue").textContent = lossPercent + "%";
     });
     document.getElementById("replyCancel").addEventListener("click", cancelReply);
+    document.getElementById("editCancel").addEventListener("click", cancelEdit);
 
     // ---------- Mini games ----------
     // Every game uses one message type: { type: "game", game, action, gid, from, to, ...extra }.
@@ -1125,6 +1481,9 @@
     };
     const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
     const RPS_BEATS = { rock: "scissors", paper: "rock", scissors: "paper" };
+    const RPS_EMOJI = { rock: "🪨", paper: "📄", scissors: "✂️" };
+    const RPS_WHY = { rock: "Rock smashes scissors", paper: "Paper covers rock", scissors: "Scissors cut paper" };
+    const scores = {};     // peer -> { me, them }: games won against each person. Resets on reload.
     const gamePanel = document.getElementById("gamePanel");
     let game = null;       // the game being played, or null
     let gameMenu = false;  // true while the "pick a game" list is showing
@@ -1180,6 +1539,17 @@
     function finish(result) {
       game.stage = "over";
       game.result = result;
+    }
+
+    // A game that ended with a winner (or a draw): remember the outcome and update the score.
+    // outcome is "win", "lose" or "draw", from my point of view. Each phone works it out itself
+    // from the same moves, so both always agree on who won.
+    function finishGame(outcome, detail) {
+      if (!scores[game.peer]) scores[game.peer] = { me: 0, them: 0 };
+      if (outcome === "win") scores[game.peer].me = scores[game.peer].me + 1;
+      if (outcome === "lose") scores[game.peer].them = scores[game.peer].them + 1;
+      game.outcome = outcome;
+      finish(detail);
     }
 
     function onGameFrame(m) {
@@ -1252,11 +1622,11 @@
         const a = game.board[line[0]];
         if (a && a === game.board[line[1]] && a === game.board[line[2]]) {
           game.winLine = line;
-          finish(a === game.mine ? "You win!" : game.peer + " wins.");
+          finishGame(a === game.mine ? "win" : "lose", "Three in a row");
           return;
         }
       }
-      if (game.moves === 9) finish("Draw.");
+      if (game.moves === 9) finishGame("draw", "The board is full");
     }
 
     // Reaction duel: each phone times its own tap, so network delay doesn't decide the winner.
@@ -1292,9 +1662,9 @@
       if (game.myMs === null || game.theirMs === null) return;
       const mine = game.myMs < 0 ? Infinity : game.myMs;
       const theirs = game.theirMs < 0 ? Infinity : game.theirMs;
-      const scores = "You " + duelWords(game.myMs) + ", " + game.peer + " " + duelWords(game.theirMs) + ". ";
-      if (mine === theirs) finish(scores + "Draw.");
-      else finish(scores + (mine < theirs ? "You win!" : game.peer + " wins."));
+      if (mine === theirs) finishGame("draw", game.myMs < 0 ? "You both tapped too soon" : "Exactly the same time");
+      else if (mine === Infinity || theirs === Infinity) finishGame(mine < theirs ? "win" : "lose", (mine < theirs ? game.peer : "You") + " tapped too soon");
+      else finishGame(mine < theirs ? "win" : "lose", "by " + Math.abs(mine - theirs) + " ms");
     }
 
     // Rock, paper, scissors: say "picked" first, and only show your pick once they've picked too.
@@ -1321,9 +1691,9 @@
 
     function finishRps() {
       if (!game.myPick || !game.theirPick) return;
-      const text = "You: " + game.myPick + ", " + game.peer + ": " + game.theirPick + ". ";
-      if (game.myPick === game.theirPick) finish(text + "Draw.");
-      else finish(text + (RPS_BEATS[game.myPick] === game.theirPick ? "You win!" : game.peer + " wins."));
+      if (game.myPick === game.theirPick) finishGame("draw", "You both picked " + game.myPick);
+      else if (RPS_BEATS[game.myPick] === game.theirPick) finishGame("win", RPS_WHY[game.myPick]);
+      else finishGame("lose", RPS_WHY[game.theirPick]);
     }
 
     // One function draws every state of the game panel.
@@ -1380,14 +1750,25 @@
         return;
       }
 
+      // Finished with a winner or a draw: the big result banner goes on top.
+      if (game.stage === "over" && game.outcome) board.append(makeBanner());
+
       if (game.kind === "ttt") {
+        const who = document.createElement("div");
+        who.className = "you-are";
+        const meX = game.mine === "X";
+        who.innerHTML = '<span class="x"></span><span class="o"></span>';
+        who.children[0].textContent = "X: " + (meX ? "You" : game.peer);
+        who.children[1].textContent = "O: " + (meX ? game.peer : "You");
+        board.append(who);
         const grid = document.createElement("div");
         grid.className = "ttt";
         game.board.forEach((mark, cell) => {
           const square = document.createElement("button");
           square.type = "button";
           square.textContent = mark;
-          square.className = mark === "X" ? "x" : (mark === "O" ? "o" : "");
+          square.className = (mark === "X" ? "x" : (mark === "O" ? "o" : ""))
+            + (game.winLine && game.winLine.includes(cell) ? " win" : "");
           square.disabled = game.stage !== "playing" || Boolean(mark) || !myTurn() || Boolean(game.pending);
           square.setAttribute("aria-label", "Square " + (cell + 1) + (mark ? ", " + mark : ""));
           square.addEventListener("click", () => playCell(cell));
@@ -1399,29 +1780,40 @@
           else status.textContent = myTurn() ? "Your turn (" + game.mine + ")" : game.peer + "'s turn";
         }
       } else if (game.kind === "duel") {
-        const pad = document.createElement("button");
-        pad.type = "button";
-        pad.className = "duel" + (game.green && game.myMs === null ? " go" : "");
-        if (game.stage !== "playing") pad.textContent = "Round over";
-        else if (game.myMs !== null) pad.textContent = "You: " + duelWords(game.myMs) + ". Waiting for " + game.peer + "…";
-        else pad.textContent = game.green ? "Tap!" : "Wait for green…";
-        pad.disabled = game.stage !== "playing" || game.myMs !== null;
-        pad.addEventListener("pointerdown", duelTap);
-        board.append(pad);
+        if (game.stage === "over" && game.outcome) {
+          board.append(makeDuelBars());
+        } else {
+          const pad = document.createElement("button");
+          pad.type = "button";
+          pad.className = "duel" + (game.green && game.myMs === null ? " go" : "");
+          if (game.stage !== "playing") pad.textContent = "Round over";
+          else if (game.myMs !== null) pad.textContent = "You: " + duelWords(game.myMs) + ". Waiting for " + game.peer + "…";
+          else pad.textContent = game.green ? "Tap!" : "Wait for green…";
+          pad.disabled = game.stage !== "playing" || game.myMs !== null;
+          pad.addEventListener("pointerdown", duelTap);
+          board.append(pad);
+        }
         if (game.stage === "playing") status.textContent = "Don't tap early: that counts as too soon.";
       } else if (game.kind === "rps") {
-        const row = document.createElement("div");
-        row.className = "rps";
-        ["rock", "paper", "scissors"].forEach((pick) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.textContent = pick[0].toUpperCase() + pick.slice(1);
-          button.className = game.myPick === pick ? "picked" : "";
-          button.disabled = game.stage !== "playing" || Boolean(game.myPick);
-          button.addEventListener("click", () => rpsPick(pick));
-          row.append(button);
-        });
-        board.append(row);
+        if (game.stage === "over" && game.outcome) {
+          board.append(makeRpsReveal());
+        } else {
+          const row = document.createElement("div");
+          row.className = "rps";
+          ["rock", "paper", "scissors"].forEach((pick) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            const picture = document.createElement("span");
+            picture.className = "pick-emoji";
+            picture.textContent = RPS_EMOJI[pick];
+            button.append(picture, pick[0].toUpperCase() + pick.slice(1));
+            button.className = game.myPick === pick ? "picked" : "";
+            button.disabled = game.stage !== "playing" || Boolean(game.myPick);
+            button.addEventListener("click", () => rpsPick(pick));
+            row.append(button);
+          });
+          board.append(row);
+        }
         if (game.stage === "playing") {
           status.textContent = game.myPick
             ? (game.theirPicked ? "Showing picks…" : "Picked. Waiting for " + game.peer + "…")
@@ -1430,12 +1822,298 @@
       }
 
       if (game.stage === "over") {
-        status.textContent = game.result;
+        // With a winner the banner says it all; otherwise (said no, left, lost contact) say why.
+        status.textContent = game.outcome ? "" : game.result;
         addGameButton("Close", false, closeGame);
-        addGameButton("Play again", true, () => { const kind = game.kind, peer = game.peer; stopGameTimers(); invite(kind, peer); });
+        addGameButton("Rematch", true, () => { const kind = game.kind, peer = game.peer; stopGameTimers(); invite(kind, peer); });
       } else {
         addGameButton("Leave", false, () => { sendGame("quit"); closeGame(); });
       }
+    }
+
+    // "You win" / "Haya wins" / "Draw", how it was won, and the score against this person.
+    function makeBanner() {
+      const banner = document.createElement("div");
+      banner.className = "game-banner " + game.outcome;
+      const title = document.createElement("div");
+      title.className = "banner-title";
+      title.textContent = game.outcome === "win" ? "You win" : (game.outcome === "lose" ? game.peer + " wins" : "Draw");
+      const detail = document.createElement("div");
+      detail.className = "banner-detail";
+      detail.textContent = game.result;
+      const score = document.createElement("div");
+      score.className = "banner-score";
+      const s = scores[game.peer] || { me: 0, them: 0 };
+      score.textContent = "You " + s.me + " · " + s.them + " " + game.peer;
+      banner.append(title, detail, score);
+      return banner;
+    }
+
+    function makeRpsReveal() {
+      const row = document.createElement("div");
+      row.className = "rps-reveal";
+      const hand = (pick, name, won) => {
+        const box = document.createElement("div");
+        box.className = "hand" + (won ? " won" : "");
+        const picture = document.createElement("div");
+        picture.className = "hand-emoji";
+        picture.textContent = RPS_EMOJI[pick];
+        box.append(picture, name);
+        return box;
+      };
+      const vs = document.createElement("span");
+      vs.className = "vs";
+      vs.textContent = "vs";
+      row.append(hand(game.myPick, "You", game.outcome === "win"), vs, hand(game.theirPick, game.peer, game.outcome === "lose"));
+      return row;
+    }
+
+    // One bar per player. The slowest time fills the track; "too soon" is a full orange bar.
+    function makeDuelBars() {
+      const box = document.createElement("div");
+      box.className = "duel-bars";
+      const valid = [game.myMs, game.theirMs].filter((ms) => ms >= 0);
+      const longest = Math.max(1, ...valid);
+      [["You", game.myMs, game.outcome === "win"], [game.peer, game.theirMs, game.outcome === "lose"]].forEach(([name, ms, best]) => {
+        const row = document.createElement("div");
+        row.className = "duel-row";
+        const who = document.createElement("span");
+        who.textContent = name;
+        const track = document.createElement("div");
+        track.className = "duel-track";
+        const bar = document.createElement("div");
+        bar.className = "duel-bar" + (ms < 0 ? " foul" : (best ? " best" : ""));
+        bar.style.width = ms < 0 ? "100%" : Math.max(8, Math.round(ms / longest * 100)) + "%";
+        track.append(bar);
+        const time = document.createElement("span");
+        time.textContent = duelWords(ms);
+        row.append(who, track, time);
+        box.append(row);
+      });
+      return box;
+    }
+
+    // ---------- Friends list (screen only for now) ----------
+    // Nothing here is sent to the server yet. The buttons only change this page, so we can see
+    // how it looks. Later, friend requests become real protocol frames saved in the database.
+    const peopleList = document.getElementById("peopleList");
+    const peopleSearch = document.getElementById("peopleSearch");
+    const friendState = {};        // name -> "requested" or "friend" (this page only)
+    const friendRequests = [];     // names that asked to be your friend (empty until the protocol exists)
+
+    function showTab(tab) {
+      const people = tab === "people";
+      document.getElementById("chatsTab").classList.toggle("active", !people);
+      document.getElementById("peopleTab").classList.toggle("active", people);
+      document.getElementById("chatsTab").setAttribute("aria-selected", String(!people));
+      document.getElementById("peopleTab").setAttribute("aria-selected", String(people));
+      contactList.hidden = people;
+      peopleList.hidden = !people;
+      peopleSearch.hidden = !people;
+      document.getElementById("addContactForm").hidden = people;
+      document.getElementById("newGroupButton").hidden = people;
+      renderPeople();
+      placeKomyo();
+    }
+    document.getElementById("chatsTab").addEventListener("click", () => showTab("chats"));
+    document.getElementById("peopleTab").addEventListener("click", () => showTab("people"));
+    peopleSearch.addEventListener("input", renderPeople);
+
+    function makePill(label, style, onClick) {
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "pill" + (style ? " " + style : "");
+      pill.textContent = label;
+      pill.addEventListener("click", onClick);
+      return pill;
+    }
+
+    function makePerson(name, subText, subOnline) {
+      const row = document.createElement("div");
+      row.className = "person";
+      const text = document.createElement("span");
+      text.className = "person-text";
+      const label = document.createElement("span");
+      label.className = "person-name";
+      label.textContent = name;
+      const sub = document.createElement("span");
+      sub.className = "person-sub" + (subOnline ? " online" : "");
+      sub.textContent = subText;
+      text.append(label, sub);
+      row.append(makeAvatar(name), text);
+      return row;
+    }
+
+    function renderPeople() {
+      const badge = document.getElementById("requestBadge");
+      badge.hidden = !friendRequests.length;
+      badge.textContent = friendRequests.length;
+      if (peopleList.hidden) return;
+      peopleList.replaceChildren();
+      const filter = peopleSearch.value.trim().toLowerCase();
+
+      const note = document.createElement("div");
+      note.className = "preview-note";
+      note.textContent = "Preview: friend requests aren't sent yet.";
+      peopleList.append(note);
+
+      // Requests: someone asked to be your friend.
+      const requestLabel = document.createElement("div");
+      requestLabel.className = "people-label";
+      requestLabel.textContent = "Friend requests";
+      peopleList.append(requestLabel);
+      if (!friendRequests.length) {
+        const empty = document.createElement("div");
+        empty.className = "people-empty";
+        empty.textContent = "No requests right now.";
+        peopleList.append(empty);
+      }
+      friendRequests.forEach((name) => {
+        const row = makePerson(name, "New request", false);
+        row.classList.add("request");
+        const decline = document.createElement("button");
+        decline.type = "button";
+        decline.className = "pill-x";
+        decline.textContent = "✕";
+        decline.setAttribute("aria-label", "Decline " + name);
+        decline.addEventListener("click", () => { friendRequests.splice(friendRequests.indexOf(name), 1); renderPeople(); });
+        row.append(makePill("Accept", "solid", () => {
+          friendRequests.splice(friendRequests.indexOf(name), 1);
+          friendState[name] = "friend";
+          renderPeople();
+        }), decline);
+        peopleList.append(row);
+      });
+
+      // Everyone we know of. For now that's your chats + who's online; later the server sends the full list.
+      const everyoneLabel = document.createElement("div");
+      everyoneLabel.className = "people-label";
+      everyoneLabel.textContent = "Everyone on Komyo";
+      peopleList.append(everyoneLabel);
+      const names = [...new Set([...contacts, ...onlineUsers])]
+        .filter((name) => !isGroup(name) && name !== myName && name.toLowerCase().includes(filter))
+        .sort((a, b) => (onlineUsers.has(b) - onlineUsers.has(a)) || a.localeCompare(b));
+      if (!names.length) {
+        const empty = document.createElement("div");
+        empty.className = "people-empty";
+        empty.textContent = filter ? "Nobody called \"" + filter + "\"." : "Nobody here yet.";
+        peopleList.append(empty);
+      }
+      names.forEach((name) => {
+        const online = onlineUsers.has(name);
+        const row = makePerson(name, online ? "Online" : "Offline", online);
+        const state = friendState[name];
+        if (state === "friend") {
+          row.append(makePill("Friends", "muted", () => { showTab("chats"); openConversation(name); }));
+        } else if (state === "requested") {
+          row.append(makePill("Requested", "muted", () => { delete friendState[name]; renderPeople(); }));
+        } else {
+          row.append(makePill("Add friend", "", () => { friendState[name] = "requested"; renderPeople(); }));
+        }
+        peopleList.append(row);
+      });
+    }
+
+    // ---------- Komyo, the mascot ----------
+    // Only on this page: he sends nothing over the network and saves nothing.
+    const komyo = document.getElementById("komyo");
+    const komyoImg = document.getElementById("komyoImg");
+    const komyoSayBox = document.getElementById("komyoSay");
+    const KOMYO_LINES = [
+      "Why did the TCP packet go to therapy? Too many unresolved acknowledgements.",
+      "I'd tell you a UDP joke, but you might not get it.",
+      "I'd tell you a TCP joke, but I'd keep repeating it until you got it.",
+      "What do you call a cat that's good at networking? A purr-to-purr connection.",
+      "Why did the Wi-Fi break up with the router? There was no connection anymore.",
+      "A ping walks into a bar. The bartender says: that took you 48 ms.",
+      "There are 10 kinds of people: those who understand binary and those who don't.",
+      "I'm not lazy. I'm in power-saving mode. 😴",
+      "Meow. That's it. That's the message.",
+      "Fun fact: ✓ means the server acked your message, just like TCP's ACK.",
+      "Fun fact: no ack in 3 s? Your message is sent again with the same id, so it never shows up twice.",
+      "Fun fact: photos are shrunk before sending, so they fit in one small frame.",
+      "Tip: tap a message to react, reply or edit it.",
+      "Tip: the 📎 button sends a photo.",
+      "Tip: open Network log to watch every frame go in and out, like a tiny Wireshark.",
+      "Tip: turn up packet loss in the Network log, then play tic-tac-toe. The moves still arrive!",
+      "Psst... press Play and challenge someone to rock, paper, scissors. 🪨📄✂️",
+      "Double-click me to see who's online. 👀"
+    ];
+    const KOMYO_MOVES = ["hop", "wiggle", "spin"];
+    let komyoHideTimer = null;
+    let komyoClickTimer = null;   // waiting to see if a second click comes (double click)
+    let komyoLastLine = -1;
+    let komyoGreeted = false;
+
+    // Put him at the bottom of the chat list, or (phone, chat open) at the bottom of the messages,
+    // and leave that much empty space there so he never covers a chat or a message.
+    function placeKomyo() {
+      if (chatView.hidden) return;
+      const sidebar = document.querySelector(".sidebar");
+      const inList = sidebar.offsetParent !== null;   // is the chat list on screen?
+      komyo.classList.toggle("small", !inList);
+      const list = peopleList.hidden ? contactList : peopleList;   // whichever tab is showing
+      const area = inList ? list : messagesView;
+      const box = area.getBoundingClientRect();
+      komyo.style.left = (box.left + (inList ? 12 : 4)) + "px";
+      komyo.style.bottom = (window.innerHeight - box.bottom + 4) + "px";
+      contactList.style.paddingBottom = inList ? "112px" : "";
+      peopleList.style.paddingBottom = inList ? "112px" : "";
+      const space = inList ? "" : "68px";
+      if (messagesView.style.paddingBottom !== space) {
+        const atBottom = messagesView.scrollHeight - messagesView.scrollTop - messagesView.clientHeight < 80;
+        messagesView.style.paddingBottom = space;
+        if (atBottom) messagesView.scrollTop = messagesView.scrollHeight;   // keep the newest message in view
+      }
+    }
+    window.addEventListener("resize", placeKomyo);
+    // Also move him whenever the chat list or the messages change size
+    // (opening a chat on a phone, the reply/edit bar appearing, the error bar...).
+    const komyoWatcher = new ResizeObserver(placeKomyo);
+    komyoWatcher.observe(contactList);
+    komyoWatcher.observe(messagesView);
+    komyoWatcher.observe(peopleList);
+
+    function komyoSay(text, move) {
+      komyoSayBox.textContent = text;
+      komyoSayBox.classList.add("show");
+      clearTimeout(komyoHideTimer);
+      komyoHideTimer = setTimeout(() => komyoSayBox.classList.remove("show"), 6000);
+      komyoImg.classList.remove("hop", "wiggle", "spin");
+      void komyoImg.offsetWidth;   // restart the animation even if it's the same move as last time
+      komyoImg.classList.add(move);
+    }
+
+    function komyoRandom() {
+      let line = Math.floor(Math.random() * KOMYO_LINES.length);
+      if (line === komyoLastLine) line = (line + 1) % KOMYO_LINES.length;   // never the same line twice in a row
+      komyoLastLine = line;
+      komyoSay(KOMYO_LINES[line], KOMYO_MOVES[Math.floor(Math.random() * KOMYO_MOVES.length)]);
+    }
+
+    function komyoOnline() {
+      const others = [...onlineUsers].filter((name) => name !== myName).sort();
+      komyoSay(others.length ? "Online now: " + others.join(", ") + " 🟢" : "Nobody else is online right now. Just us! 🐾", "hop");
+    }
+
+    // A double click is two clicks close together, so wait a moment after the first one.
+    document.getElementById("komyoButton").addEventListener("click", () => {
+      if (komyoClickTimer) {
+        clearTimeout(komyoClickTimer);
+        komyoClickTimer = null;
+        komyoOnline();
+      } else {
+        komyoClickTimer = setTimeout(() => { komyoClickTimer = null; komyoRandom(); }, 280);
+      }
+    });
+    komyoSayBox.addEventListener("click", () => komyoSayBox.classList.remove("show"));
+
+    // He says hi once, right after you log in.
+    function komyoGreet() {
+      placeKomyo();
+      if (komyoGreeted) return;
+      komyoGreeted = true;
+      setTimeout(() => komyoSay("Hi " + myName + "! 👋 Click me for fun stuff.", "hop"), 500);
     }
 
     document.getElementById("playButton").addEventListener("click", () => {
@@ -1481,10 +2159,21 @@
         setBusy(false);
         setNotice("");
         onlineUsers.clear();
-        (message.online || []).forEach((name) => onlineUsers.add(name));
-        renderContacts();
+        (message.online || []).forEach((name) => onlineUsers.add(name));        renderContacts();
         renderMessages();
         updateHeaderStatus();
+        komyoGreet();
+      } else if (message.type === "groups") {
+        // Malak (group chat): sent once after login_ok: every group we're in, with its members.
+        (message.groups || []).forEach(rememberGroup);
+      } else if (message.type === "group") {
+        // Malak (group chat): a group was created with us in it, someone joined it, or we joined it.
+        const key = rememberGroup(message);
+        if (key && groupPending && message.by === myName) {
+          groupPending = false;
+          groupPanel.hidden = true;
+          openConversation(key);
+        }
       } else if (message.type === "joined") {
         onlineUsers.add(message.user);
         renderContacts();
@@ -1528,7 +2217,13 @@
           if (messageStatus[message.id] !== "delivered" && messageStatus[message.id] !== "seen") messageStatus[message.id] = "sent";
         } else {
           const info = rttInfo[message.id];
-          if (info && info.delivered === null) info.delivered = Date.now() - info.firstSent;
+          if (info && info.delivered === null) {
+            info.delivered = Date.now() - info.firstSent;
+            if (info.tries === 1) {   // same rule as RTT: resent messages aren't timed
+              netStats.delivered.push(info.delivered);
+              if (netStats.delivered.length > 20) netStats.delivered.shift();
+            }
+          }
           if (messageStatus[message.id] !== "seen") messageStatus[message.id] = "delivered";
         }
         renderMessages(true);
@@ -1539,14 +2234,21 @@
           if (!reactions[message.id]) reactions[message.id] = {};
           if (message.emoji) reactions[message.id][message.from] = message.emoji;
           else delete reactions[message.id][message.from];
-          if (currentContact === message.from) renderMessages(true);
+          if (currentContact === message.from || currentContact === message.to) renderMessages(true);
         }
+      } else if (message.type === "edit") {
+        if (message.from && message.from !== myName) applyEdit(message);
       } else if (message.type === "game") {
         onGameFrame(message);
       } else if (message.type === "error") {
         if (!authView.hidden) {
           setBusy(false);
           setNotice(message.reason);
+        } else if (groupPending && !groupPanel.hidden) {
+          // Malak (group chat): the answer to our create/join, e.g. "already exists". Show it in the panel.
+          groupPending = false;
+          document.getElementById("groupNotice").textContent = message.reason;
+          updateGroupForm();
         } else {
           // Errors have no id, so a retrying message would show it on every try. Show it once only.
           let showIt = true;

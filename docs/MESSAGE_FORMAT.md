@@ -17,7 +17,12 @@ Every message has a `type`. The server checks the required fields; if any is mis
 | `typing` | phone / server | `from`, `to` | "I'm typing to you". Only a hint: not saved, not acked, sent at most once every 2 s; the receiver hides it after 3 s |
 | `seen` | phone / server | `id` | "I've read message `id`". Sent by the reader once per message while the chat is open on screen. The server saves it (`seen` column) and passes `{ type: "seen", id, from: reader }` to the sender once; `history` returns `seen` so it survives a reload |
 | `react` | phone / server | `id`, `from`, `to`, `emoji` | Emoji reaction on message `id` (`emoji: ""` removes it). Live only, not saved |
+| `edit` | phone / server | `id`, `from`, `to`, `text` | "I changed the text of my message `id`". Only your own text messages (not photos), only after the server acked them. The receiver ignores it unless message `id` really is from `from`. The bubble shows "edited". The server saves it first (`editMessage`: changes the row only if `from` really sent it, sets `edited = 1`) and only then passes it on; `history` and offline sync return the new text with `edited`, so it survives a reload and reaches offline users |
 | `game` | phone / server | `game`, `action`, `gid`, `from`, `to` | Mini-game frame (`game`: `ttt` / `duel` / `rps`; `action`: `invite`, `accept`, `decline`, `busy`, `quit`, `move`, `move-ack`, `start`, `tap`, `picked`, `reveal`). Tic-tac-toe moves carry a move number `n`, are acked with `move-ack` and resent every 2 s, max 5 tries. Live only |
+| `group_create` | phone | `name`, `members` | Create group `name` with the creator + `members` (a list of usernames, may be empty). Name: 1–40 letters, numbers, spaces, `_` `.` `-`; unique, case-insensitive |
+| `group_join` | phone | `name` | Join an existing group by its name (case-insensitive) |
+| `group` | server | `name`, `members`, `by` | "You are in this group; here are its members". Sent to every online member when the group is created or someone joins (`by` = who did it). The joiner also gets the group's old messages in a `history` frame |
+| `groups` | server | `groups` | Every group the user is in, as `[{ name, members }]`. Sent once, right after `login_ok` |
 | `joined` | server | `user` | "This user just came online" (sent to everyone else) |
 | `left` | server | `user` | "This user just went offline" (sent to everyone else) |
 | `error` | server | `reason` | Something was wrong (e.g. missing field) |
@@ -39,7 +44,23 @@ Every message has a `type`. The server checks the required fields; if any is mis
 
 A `msg` may also carry an optional `replyTo`: the `id` (a string) of the message it answers. The server saves it (`reply_to` column) and returns it in `history` and offline sync; the client shows a quote of that message.
 
+A **photo** is a normal `msg` whose `text` is the picture as a data URL: `data:image/jpeg;base64,...` (JPEG, PNG or WebP only; the server rejects any other `data:` text). The phone shrinks it first (longest side 1280 px, JPEG), so it is usually 100–400 KB. Because it is a normal `msg`, acks, resends, saving and offline sync work unchanged. The server accepts frames up to 2 MB (`maxHttpBufferSize`).
+
 Group messages use the same `msg` type with `to` set to `"group:<name>"`, e.g. `"to": "group:Team"`.
+The same delivery rules apply (save, `ack` from `server`, resend with the same `id`, no duplicates, offline sync).
+The server tracks delivery per member, and sends the sender one more `ack` with `"from": "group:<name>"`
+once **every** member has acked the message (✓✓ in a group = everyone got it). Reactions also work in groups
+(`react` with `to: "group:<name>"`); typing, seen, edit and games are one-to-one only.
+
+```json
+{ "type": "group_create", "name": "Team", "members": ["Haya", "Adam"] }
+{ "type": "group", "name": "Team", "members": ["Malak", "Haya", "Adam"], "by": "Malak" }
+{ "type": "group_join", "name": "team" }
+{ "type": "groups", "groups": [{ "name": "Team", "members": ["Malak", "Haya", "Adam", "Essaily"] }] }
+{ "type": "msg", "id": "Malak-a1b2-7", "from": "Malak", "to": "group:Team", "text": "hi all", "time": 1732540000000 }
+{ "type": "ack", "id": "Malak-a1b2-7", "from": "server" }
+{ "type": "ack", "id": "Malak-a1b2-7", "from": "group:Team" }
+```
 
 ## Online list rule
 
@@ -64,8 +85,8 @@ Same idea as TCP sequence numbers and ACKs (Lectures 6-7), one level up at the a
 
 ## Who uses what
 
-- Malak: connections, `joined` / `left`, group messages (`to: "group:..."`)
-- Adam: `msg`, `ack`, `error`, `typing`, `seen`, `react`, `game`, field checking, duplicate rules
+- Malak: connections, `joined` / `left`, `group_create`, `group_join`, `group`, `groups`, group messages (`to: "group:..."`). Design notes: [CONNECTIONS_AND_GROUP_CHAT.md](CONNECTIONS_AND_GROUP_CHAT.md)
+- Adam: `msg` (incl. photos), `ack`, `error`, `typing`, `seen`, `react`, `edit`, `game`, field checking, duplicate rules
 - Haya: polling returns the same `msg` objects
 - Essaily: `register`, `login`, `login_ok`, `history`, SQLite persistence, offline sync (rule 5)
 
