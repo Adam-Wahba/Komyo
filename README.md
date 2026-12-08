@@ -35,6 +35,7 @@ One laptop runs the **server**; each team member's **phone** opens the chat web 
 server/   Node.js server code
 client/   Phone web page (HTML, CSS, JS)
 docs/     Design documents (message format, report)
+tools/    Measurement scripts (scalability test)
 ```
 
 ## How to run
@@ -43,9 +44,11 @@ Requires Node.js 22.5 or newer (for the built-in `node:sqlite` module).
 
 ```sh
 npm install
-node server/server.js
+npm start            # same as: node server/server.js
 ```
 
-Open `http://localhost:3000` on the server laptop, or `http://<laptop-ip>:3000` from a phone on the same Wi-Fi. The server creates `server/komyo.sqlite` on first start. Set `KOMYO_DATABASE` to use a different database file.
+On start the server prints the exact address for the phones, e.g. `On a phone (Wi-Fi): http://192.168.1.5:3000`. Open that on each phone on the same Wi-Fi, or `http://localhost:3000` on the laptop. Set `PORT` to use another port. If phones can't connect, see [Connection checklist](docs/CONNECTIONS_AND_GROUP_CHAT.md#connection-checklist-before-the-demo).
+
+Scalability test (server running in another terminal): `npm run test:scale`. The server creates `server/komyo.sqlite` on first start. Set `KOMYO_DATABASE` to use a different database file.
 
 Accounts require a username of 3–24 letters, numbers, or underscores and a password of 8–128 characters. Passwords are stored as salted scrypt hashes. Private message history and messages awaiting recipient acknowledgement are stored in SQLite.
