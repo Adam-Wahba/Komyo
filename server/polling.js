@@ -12,9 +12,13 @@
 //
 // Both protocols carry exactly the same JSON frames (docs/MESSAGE_FORMAT.md).
 // Each polling session is wrapped in a PollClient object that has the same functions as a
-// Socket.IO socket (on, emit, disconnect, data), so server.js runs the SAME rules
-// (login, msg, ack, seen, ...) for both protocols, and a WebSocket phone and a polling
-// phone can chat with each other.
+// Socket.IO socket (on, emit, disconnect, data, join, leave, to), so server.js runs the SAME
+// rules (login, msg, ack, seen, groups, ...) for both protocols, and a WebSocket phone and a
+// polling phone can chat with each other.
+//
+// Rooms: Socket.IO rooms ("online", "group:<name>") only know real WebSockets. So server.js
+// sends to a room with toRoom(room) below, which reaches the WebSocket phones in that room
+// (through Socket.IO) AND the polling phones in it (through their queues).
 
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -22,13 +26,19 @@ const path = require("node:path");
 const stats = require("./stats");   // count polling traffic for the stats page
 
 const POLL_TIMEOUT = 10000;      // no poll for 10 s = the phone is gone (like a closed socket)
-const MAX_BODY = 64 * 1024;      // refuse request bodies bigger than 64 KB
-const sessions = new Map();      // session id -> PollClient
+const MAX_BODY = 2 * 1024 * 1024; // refuse request bodies over 2 MB (same as the WebSocket limit; photos fit)//haya
+const sessions = new Map();      // secret session id -> PollClient
+let nextClientNumber = 1;        // for the public id shown in server logs: poll-1, poll-2, ...
+let io = null;                   // the Socket.IO server, to reach WebSocket phones in a room
 
 // A polling phone, seen by the server as if it were a socket.
 class PollClient {
-  constructor(id) {
-    this.id = id;
+  constructor(session, address) {
+    this.session = session;      // secret: only this phone knows it (never printed)
+    this.id = "poll-" + nextClientNumber;   // public name, like socket.id, safe to print in logs
+    nextClientNumber = nextClientNumber + 1;
+    this.handshake = { address: address };  // the phone's IP, like socket.handshake.address
+    this.rooms = new Set();      // rooms this phone is in ("online", "group:<name>")
     this.data = {};              // server.js stores the username here (socket.data.name)
     this.handlers = {};          // event name -> list of functions server.js registered
     this.queue = [];             // frames waiting to be picked up: { seq, frame }
@@ -57,25 +67,51 @@ class PollClient {
     for (const handler of this.handlers[event] || []) handler(arg);
   }
 
+  // Rooms, like socket.join(room) / socket.leave(room) / socket.to(room).emit(...)
+  join(room) { this.rooms.add(room); }
+  leave(room) { this.rooms.delete(room); }
+  to(room) { return toRoom(room, this); }
+
   // Called when the phone leaves, times out, or the same user logs in somewhere else.
-  disconnect() {
+  // server.js calls disconnect(true) for "replaced"; we pass a reason text for the log.
+  disconnect(reason) {
     if (!this.connected) return;
     this.connected = false;
-    sessions.delete(this.id);
-    this.fire("disconnect");
+    sessions.delete(this.session);
+    this.rooms.clear();
+    this.fire("disconnect", typeof reason === "string" ? reason : "server disconnect");
   }
+}
+
+// Send to everyone in a room on BOTH protocols, except `except` (the sender, if given).
+// Use it as: toRoom("online").emit("message", frame)
+function toRoom(room, except) {
+  return {
+    emit(event, frame) {
+      // WebSocket phones: Socket.IO's own room. A WebSocket sender is left out by its id.
+      if (io) {
+        const isWebSocketSender = except && !(except instanceof PollClient);
+        (isWebSocketSender ? io.to(room).except(except.id) : io.to(room)).emit(event, frame);
+      }
+      // Polling phones in that room: into their queues, picked up at their next poll.
+      for (const client of sessions.values()) {
+        if (client !== except && client.rooms.has(room)) client.emit(event, frame);
+      }
+    }
+  };
 }
 
 let onConnection = null;         // server.js's function that sets up every new connection
 
 // Called once from server.js with the same function Socket.IO uses for new sockets.
-function setup(connectionHandler) {
+function setup(connectionHandler, socketServer) {
   onConnection = connectionHandler;
+  io = socketServer;
   // Every 2 s, drop phones that stopped polling (closed the page, lost Wi-Fi, ...).
   setInterval(() => {
     const now = Date.now();
     for (const client of sessions.values()) {
-      if (now - client.lastPoll > POLL_TIMEOUT) client.disconnect();
+      if (now - client.lastPoll > POLL_TIMEOUT) client.disconnect("poll timeout");
     }
   }, 2000);
 }
@@ -130,11 +166,11 @@ function handleHttp(req, res) {
 
   // 1. Open a session. The id is long and random, so nobody can guess it and read your messages.
   if (url.pathname === "/poll/connect" && req.method === "POST") {
-    const id = crypto.randomBytes(16).toString("hex");
-    const client = new PollClient(id);
-    sessions.set(id, client);
+    const session = crypto.randomBytes(16).toString("hex");
+    const client = new PollClient(session, req.socket.remoteAddress);
+    sessions.set(session, client);
     onConnection(client);        // server.js registers its "message"/"disconnect" handlers
-    sendJson(res, 200, { session: id });
+    sendJson(res, 200, { session: session });
     return true;
   }
 
@@ -168,7 +204,7 @@ function handleHttp(req, res) {
 
   // 4. The phone switched back to WebSocket or logged out.
   if (url.pathname === "/poll/disconnect" && req.method === "POST") {
-    client.disconnect();
+    client.disconnect("client disconnect");
     sendJson(res, 200, { ok: true });
     return true;
   }
@@ -177,4 +213,4 @@ function handleHttp(req, res) {
   return true;
 }
 
-module.exports = { setup, handleHttp, sessionCount };
+module.exports = { setup, handleHttp, sessionCount, toRoom };
