@@ -80,6 +80,9 @@
     button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
     [hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    /* Dark mode switch: a 300 ms cross-fade (see switchTheme). */
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 300ms; }
+    .theme-fading, .theme-fading * { transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease !important; }
 
     /* The cat's head, cut out of the logo, used as the small icon and in empty screens. */
     .cat { flex: 0 0 auto; border-radius: 50%; background: var(--teal-soft) url(/logo.png) no-repeat; background-size: 200%; background-position: 44% 22%; }
@@ -102,6 +105,10 @@
     .primary { min-height: 44px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-m); background: var(--teal); color: var(--on-teal); font-weight: 600; }
     .primary:hover { background: var(--teal-hover); }
     .primary:active { transform: scale(0.98); }
+    /* Press feedback on every button: it shrinks a little the moment it is pressed, not when it is let go. */
+    button:not(:disabled):active { transform: scale(0.97); }
+    .contact:not(:disabled):active { transform: scale(0.98); }   /* full-width rows: a smaller squeeze */
+    .link:active { transform: none; }                             /* text links stay still */
     .primary:disabled { opacity: 0.55; cursor: default; transform: none; }
     .auth-form .primary { width: 100%; margin-top: var(--space-2); }
     .switch { margin: var(--space-5) 0 0; color: var(--muted); font-size: 14px; }
@@ -179,6 +186,15 @@
     .app { height: 100dvh; display: grid; grid-template-columns: 320px minmax(0, 1fr); background: var(--bg); }
     .sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--surface); }
     .side-top { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
+    .side-top-right { display: flex; align-items: center; gap: var(--space-3); }
+    /* Dark / light switch: a moon in light mode (tap for dark), a sun in dark mode (tap for light). */
+    .theme-toggle { position: relative; display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
+    .theme-toggle:hover { border-color: var(--teal); color: var(--teal); }
+    .theme-toggle svg { grid-area: 1 / 1; transition: transform 300ms cubic-bezier(.2, .8, .2, 1), opacity 200ms ease; }
+    .theme-toggle .sun { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+    [data-theme="dark"] .theme-toggle .moon { opacity: 0; transform: rotate(90deg) scale(0.5); }
+    [data-theme="dark"] .theme-toggle .sun { opacity: 1; transform: none; }
+    .auth-theme { position: absolute; z-index: 5; top: var(--space-5); right: var(--space-5); }
     .brand { display: flex; align-items: center; gap: var(--space-3); font-size: 18px; font-weight: 600; }
     .brand .cat { width: 36px; height: 36px; }
     .conn { color: var(--faint); font-size: 12px; }
@@ -216,7 +232,7 @@
     .side-tab:hover { color: var(--ink); }
     .side-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(10, 20, 25, 0.12); }
     :root[data-theme="dark"] .side-tab.active { background: var(--avatar); }
-    .side-tab .badge { min-width: 18px; height: 18px; padding: 0 var(--space-1); font-size: 11px; line-height: 18px; }
+    .side-tab .badge { min-width: 20px; height: 20px; padding: 0 var(--space-1); font-size: 11px; line-height: 20px; }
     .people-search { margin: 0 var(--space-4) var(--space-2); padding: var(--space-2) var(--space-3); font-size: 14px; }
     .preview-note { margin: 0 var(--space-2) var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--teal-soft); color: var(--teal-hover); font-size: 13px; line-height: 1.4; }
     .people-label { margin: var(--space-3) var(--space-3) var(--space-1); color: var(--faint); font-size: 12px; font-weight: 600; }
@@ -273,6 +289,23 @@
     .meta { margin-top: 2px; color: var(--faint); font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
     .message.mine .meta { color: var(--on-teal-meta); }
     .message.failed .meta { color: var(--red); }
+
+    /* Motion for new messages: a new bubble rises in from its own side; a tick pops when it changes (✓ -> ✓✓ -> Seen). */
+    .message.enter { animation: bubble-in 380ms cubic-bezier(.2, .8, .2, 1); }
+    .message.mine.enter { animation-name: bubble-in-mine; }
+    @keyframes bubble-in { from { opacity: 0; transform: translate(-12px, 8px) scale(0.96); } }
+    @keyframes bubble-in-mine { from { opacity: 0; transform: translate(12px, 8px) scale(0.96); } }
+    .tick { display: inline-block; }
+    .tick.pop { animation: tick-pop 350ms cubic-bezier(.2, .8, .2, 1); }
+    @keyframes tick-pop { from { opacity: 0; transform: scale(1.6); } }
+    /* "typing…" in the open chat: three dots in a bubble at the bottom. */
+    .typing-bubble { align-self: flex-start; display: inline-flex; gap: var(--space-1); margin-top: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-l) var(--radius-l) var(--radius-l) var(--radius-s); background: var(--surface); }
+    .typing-bubble.enter { animation: bubble-in 300ms cubic-bezier(.2, .8, .2, 1); }
+    .typing-bubble i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); animation: typing-dot 1.2s infinite; }
+    .typing-bubble i:nth-child(2) { animation-delay: 150ms; }
+    .typing-bubble i:nth-child(3) { animation-delay: 300ms; }
+    @keyframes typing-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .message.enter, .tick.pop, .typing-bubble, .typing-bubble i { animation: none; } }
     .error-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0 var(--space-4) var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--red-line); border-radius: var(--radius-m); background: var(--red-soft); color: var(--red); font-size: 14px; }
     .error-bar button { border: 0; background: none; color: var(--red); font-size: 13px; font-weight: 600; }
     .composer { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--line); background: var(--surface); }
@@ -292,9 +325,9 @@
     .head-button { margin-left: auto; padding: var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--teal); font-size: 14px; font-weight: 600; }
     .head-button:hover { background: var(--teal-soft); }
     .message { cursor: pointer; }
-    .quote { display: grid; gap: 2px; margin-bottom: var(--space-2); padding: var(--space-1) var(--space-2); border-left: 3px solid currentColor; border-radius: var(--radius-s); background: color-mix(in srgb, currentColor 10%, transparent); font-size: 13px; opacity: 0.9; }
+    .quote { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); padding: var(--space-1) var(--space-2); border-left: 3px solid currentColor; border-radius: var(--radius-s); background: color-mix(in srgb, currentColor 10%, transparent); font-size: 13px; opacity: 0.9; }
     .quote span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .reactions { align-self: flex-start; margin-top: -6px; padding: 2px var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); font-size: 14px; }
+    .reactions { align-self: flex-start; margin-top: calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); font-size: 14px; }
     .reactions.mine { align-self: flex-end; }
     .msg-actions { align-self: flex-start; display: grid; gap: var(--space-1); margin-top: var(--space-1); }
     .msg-actions.mine { align-self: flex-end; justify-items: end; }
@@ -323,6 +356,21 @@
     .log-line.lost { opacity: 0.7; }
     .log-line.lost .j { color: var(--red); text-decoration: line-through; }
     .lost-tag { color: var(--red); font-weight: 600; text-decoration: none; }
+    /* Packet flight: every frame flies as a small packet between you and the server; a lost one turns
+       orange and fades out half way; a resend flies again with "resend" on it. */
+    .flight { position: relative; height: 56px; margin: 0 var(--space-4); border-bottom: 1px solid var(--line); overflow: hidden; }
+    .flight[hidden] { display: none; }
+    .flight::before { content: ""; position: absolute; left: 56px; right: 64px; top: 50%; border-top: 1px dashed var(--line); }
+    .flight-end { position: absolute; top: 50%; translate: 0 -50%; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .flight-end.you { left: 0; }
+    .flight-end.server { right: 0; }
+    .packet-dot { position: absolute; top: 50%; left: 56px; padding: 2px var(--space-2); border-radius: var(--radius-s); background: var(--teal); color: var(--on-teal); font: 600 11px/1.4 ui-monospace, Consolas, monospace; white-space: nowrap; translate: 0 -50%; }
+    .packet-dot.ack { background: var(--ink); color: var(--surface); }
+    .packet-dot.other { background: var(--avatar); color: var(--muted); }
+    .packet-dot.lost { background: var(--orange); color: var(--surface); }
+    .log-head { flex-wrap: wrap; row-gap: var(--space-2); }
+    .log-head strong, .loss { white-space: nowrap; }
+    .flight-toggle[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-soft); color: var(--teal); }
 
     /* Mini games */
     .game-panel { text-align: left; }
@@ -365,7 +413,7 @@
     .duel-row { display: grid; grid-template-columns: 72px 1fr 76px; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .duel-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .duel-row span:last-child { text-align: right; }
-    .duel-track { height: 14px; border-radius: 7px; background: var(--bg); }
+    .duel-track { height: 12px; border-radius: 6px; background: var(--bg); }
     .duel-bar { height: 100%; border-radius: 7px; background: var(--avatar); }
     .duel-bar.best { background: var(--teal); }
     .duel-bar.foul { background: var(--orange); }
@@ -399,11 +447,18 @@
       .auth-logo .cat { width: 44px; height: 44px; }
       .auth-card { padding: var(--space-6); }
       .auth-note { display: none; }
-      .app { grid-template-columns: 1fr; }
+      .app { grid-template-columns: 1fr; overflow: hidden; }
       .sidebar { border-right: 0; }
-      .app .sidebar { display: none; }
-      .app.show-contacts .sidebar { display: flex; }
-      .app.show-contacts .conversation { display: none; }
+      /* Phone: the chat list and the open chat sit on top of each other. The chat slides in from the right
+         and leaves to the right (same path both ways); the list moves back a little underneath it.
+         visibility switches off only after the slide (the 350ms delay), so hidden screens can't be tapped. */
+      .app > .sidebar, .app > .conversation { grid-area: 1 / 1; transition: transform 350ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 350ms; }
+      .app > .conversation { z-index: 1; background: var(--bg); touch-action: pan-y; }
+      .app .messages { touch-action: pan-y; }
+      .app > .sidebar { transform: translateX(-25%); visibility: hidden; }
+      .app > .conversation { transform: none; visibility: visible; transition-delay: 0s; }
+      .app.show-contacts > .sidebar { transform: none; visibility: visible; transition-delay: 0s; }
+      .app.show-contacts > .conversation { transform: translateX(100%); visibility: hidden; transition-delay: 0s, 350ms; }
       .back { display: inline; }
       .messages { padding: var(--space-4); }
     }
@@ -412,6 +467,7 @@
 <body>
   <!-- Page 1: log in / create account -->
   <main id="authView" class="auth">
+    <button class="theme-toggle auth-theme" type="button"><svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
     <div class="auth-center">
       <h2 class="auth-logo"><span class="cat" aria-hidden="true"></span>Komyo</h2>
       <div id="authCard" class="auth-card">
@@ -472,7 +528,10 @@
     <aside class="sidebar">
       <div class="side-top">
         <div class="brand"><span class="cat" aria-hidden="true"></span><span>Komyo</span></div>
-        <span id="connectionStatus" class="conn">Connecting</span>
+        <div class="side-top-right">
+          <span id="connectionStatus" class="conn">Connecting</span>
+          <button class="theme-toggle" type="button"><svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        </div>
       </div>
       <form id="addContactForm" class="new-chat">
         <input id="newContact" placeholder="Username" aria-label="Username to message" autocomplete="off">
@@ -489,7 +548,6 @@
       <div id="peopleList" class="contact-list" hidden></div>
       <div class="me">
         <span>Signed in as <strong id="myNameLabel"></strong></span>
-        <button id="themeButton" class="quiet" type="button">Dark mode</button>
         <button id="logButton" class="quiet" type="button">Network log</button>
         <button id="logoutButton" class="quiet" type="button">Log out</button>
       </div>
@@ -532,10 +590,12 @@
     <aside id="logPanel" class="log-panel" hidden aria-label="Network log">
       <div class="log-head">
         <strong>Network log</strong>
+        <button id="flightToggle" class="quiet flight-toggle" type="button" aria-pressed="true" title="Show packets flying">Packets</button>
         <label class="loss">Packet loss <input id="lossSlider" type="range" min="0" max="50" step="5" value="0"> <span id="lossValue">0%</span></label>
         <button id="logClose" class="quiet" type="button">Close</button>
       </div>
       <div id="logStats" class="log-stats"></div>
+      <div id="flight" class="flight" aria-hidden="true"><span class="flight-end you">You</span><span class="flight-end server">Server</span></div>
       <div id="logList" class="log-list"></div>
     </aside>
 
@@ -641,6 +701,36 @@
       logLines.push({ time: Date.now(), direction: direction, type: label, error: frame.type === "error", text: JSON.stringify(shown), lost: lost });
       if (logLines.length > 200) logLines.shift();
       if (!document.getElementById("logPanel").hidden) renderLog();
+      flyFrame(direction, frame, lost);
+    }
+
+    // ---------- Packet flight (in the Network log) ----------
+    // Shows each frame as a packet: out = you -> server, in = server -> you. Only while the log is open.
+    const flownIds = new Set();   // msg ids we already sent once, so a second send is labelled "resend"
+
+    function flyFrame(direction, frame, lost) {
+      const lane = document.getElementById("flight");
+      if (document.getElementById("logPanel").hidden || lane.hidden) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      let label = frame.type === "game" ? "game" : frame.type;
+      if (frame.type === "msg" && direction === "out") {
+        if (flownIds.has(frame.id)) label = "msg resend";
+        flownIds.add(frame.id);
+      }
+      const dot = document.createElement("span");
+      dot.className = "packet-dot" + (frame.type === "ack" ? " ack" : (frame.type === "msg" ? "" : " other")) + (lost ? " lost" : "");
+      dot.textContent = lost ? label + " ✕" : label;
+      lane.append(dot);
+      const distance = lane.clientWidth - 56 - 64 - dot.offsetWidth;   // from the "You" end to the "Server" end
+      const from = direction === "out" ? 0 : distance;
+      const to = direction === "out" ? distance : 0;
+      const frames = lost
+        ? [{ transform: "translateX(" + from + "px)", opacity: 1 },
+           { transform: "translateX(" + (from + (to - from) * 0.5) + "px)", opacity: 1, offset: 0.6 },
+           { transform: "translateX(" + (from + (to - from) * 0.55) + "px) scale(0.6)", opacity: 0 }]
+        : [{ transform: "translateX(" + from + "px)" }, { transform: "translateX(" + to + "px)" }];
+      dot.animate(frames, { duration: 900, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" });
+      setTimeout(() => dot.remove(), 1000);   // a timer, so it is removed even if the tab was in the background
     }
 
     function sendMsg(message) {
@@ -849,6 +939,22 @@
     }
 
     // keepScroll = true when only a status/reaction changed, so the view doesn't jump to the bottom.
+    // What renderMessages drew last time, so it can tell which messages are new and which ticks changed.
+    // The first time a chat is drawn (opening it, history after login) nothing moves.
+    // The chat is redrawn from scratch often (every ack), so remember WHEN each motion started and let a
+    // redrawn bubble carry on from there (a negative animation-delay) instead of starting again or stopping.
+    const drawn = { contact: "", status: {}, enterAt: {}, tickAt: {} };   // status: message id -> status shown last time
+    const ENTER_MS = 380;
+    const TICK_MS = 350;
+
+    // Give el the animation class while it is still running, continuing from where it was.
+    function keepMoving(el, className, startedAt, length) {
+      const age = Date.now() - startedAt;
+      if (!startedAt || age >= length) return;
+      el.classList.add(className);
+      el.style.animationDelay = -age + "ms";
+    }
+
     function renderMessages(keepScroll) {
       const scrollBefore = messagesView.scrollTop;
       if (!currentContact) {
@@ -857,12 +963,21 @@
       }
       const messages = conversations.get(currentContact) || [];
       if (!messages.length) {
+        drawn.contact = currentContact;   // so the very first message in this chat still rises in
+        drawn.status = {};
+        drawn.enterAt = {};
+        drawn.tickAt = {};
         showPlaceholder(isGroup(currentContact)
           ? "No messages yet. Say hello to everyone in " + displayName(currentContact) + "."
           : "No messages yet. Say hello to " + currentContact + ".");
         return;
       }
       messagesView.replaceChildren();
+      const firstDraw = drawn.contact !== currentContact;
+      const drawnBefore = firstDraw ? {} : drawn.status;
+      if (firstDraw) { drawn.enterAt = {}; drawn.tickAt = {}; }
+      drawn.contact = currentContact;
+      drawn.status = {};
       // Find where the unread messages start: the first of their last N messages.
       let newLineBefore = -1;
       if (newLine && newLine.name === currentContact) {
@@ -893,6 +1008,9 @@
 
         const bubble = document.createElement("article");
         bubble.className = "message" + (message.from === myName ? " mine" : "") + (grouped ? " grouped" : "");
+        if (!firstDraw && !(message.id in drawnBefore)) drawn.enterAt[message.id] = Date.now();   // new since last time
+        keepMoving(bubble, "enter", drawn.enterAt[message.id], ENTER_MS);
+        drawn.status[message.id] = messageStatus[message.id] || "";
         // Malak (group chat): in a group, show who wrote it above the first bubble of each run.
         if (isGroup(currentContact) && message.from !== myName && !grouped) {
           const sender = document.createElement("div");
@@ -933,11 +1051,17 @@
         meta.textContent = formatTime(message.time) + (message.edited ? " · edited" : "");
         if (message.from === myName) {
           const status = messageStatus[message.id];
-          if (status === "sending") meta.textContent += " · sending…";
-          else if (status === "sent") meta.textContent += " ✓";
-          else if (status === "delivered") meta.textContent += " ✓✓";
-          else if (status === "seen") meta.textContent += " · Seen";
-          else if (status === "not sent") {
+          const tick = document.createElement("span");
+          tick.className = "tick";
+          // The tick pops only when it changed since last time (e.g. ✓ became ✓✓).
+          if (message.id in drawnBefore && drawnBefore[message.id] !== (status || "")) drawn.tickAt[message.id] = Date.now();
+          keepMoving(tick, "pop", drawn.tickAt[message.id], TICK_MS);
+          if (status === "sending") tick.textContent = " · sending…";
+          else if (status === "sent") tick.textContent = " ✓";
+          else if (status === "delivered") tick.textContent = " ✓✓";
+          else if (status === "seen") tick.textContent = " · Seen";
+          if (tick.textContent) meta.append(tick);
+          if (status === "not sent") {
             bubble.classList.add("failed");
             meta.textContent += " · Not sent. Tap to retry";
             bubble.addEventListener("click", () => {
@@ -969,6 +1093,28 @@
         previous = message;
       });
       messagesView.scrollTop = keepScroll ? scrollBefore : messagesView.scrollHeight;
+      updateTypingBubble();
+    }
+
+    // Three moving dots at the bottom of the open chat while the other person is typing.
+    const typingShown = { name: "", at: 0 };   // whose dots are showing, and since when (for the rise-in)
+    function updateTypingBubble() {
+      const old = document.getElementById("typingBubble");
+      if (old) old.remove();
+      if (!currentContact || isGroup(currentContact) || !typingTimers[currentContact] || !messagesView.querySelector(".message")) {
+        typingShown.name = "";   // nobody typing here (or the empty-chat placeholder is showing)
+        return;
+      }
+      if (typingShown.name !== currentContact) { typingShown.name = currentContact; typingShown.at = Date.now(); }
+      const nearBottom = messagesView.scrollHeight - messagesView.scrollTop - messagesView.clientHeight < 80;
+      const bubble = document.createElement("div");
+      bubble.id = "typingBubble";
+      bubble.className = "typing-bubble";
+      bubble.setAttribute("aria-label", currentContact + " is typing");
+      bubble.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+      keepMoving(bubble, "enter", typingShown.at, 300);
+      messagesView.append(bubble);
+      if (nearBottom) messagesView.scrollTop = messagesView.scrollHeight;
     }
 
     function makeActions(message) {
@@ -1203,6 +1349,7 @@
       delete typingTimers[name];
       renderContacts();
       updateHeaderStatus();
+      updateTypingBubble();
     }
 
     function showTyping(name) {
@@ -1210,6 +1357,7 @@
       typingTimers[name] = setTimeout(() => stopTyping(name), TYPING_SHOW);
       renderContacts();
       updateHeaderStatus();
+      updateTypingBubble();
     }
 
     messageInput.addEventListener("input", () => {
@@ -1218,6 +1366,9 @@
       lastTypingSent = Date.now();
       send({ type: "typing", from: myName, to: currentContact });
     });
+
+    // iPhone Safari only shows :active (the press feedback) if the page listens for touches at all.
+    document.addEventListener("touchstart", () => {}, { passive: true });
 
     // ---------- Login / register page ----------
     function logIn() {
@@ -1543,20 +1694,101 @@
     photoViewer.addEventListener("click", () => { photoViewer.hidden = true; });
 
     document.getElementById("contactsButton").addEventListener("click", () => chatView.classList.add("show-contacts"));
+
+    // Phone: swipe the open chat to the right to go back to the list. The chat follows your finger;
+    // let go past a third of the screen (or flick) and it slides away, otherwise it slides back.
+    const conversationView = document.querySelector(".conversation");
+    const sidebarView = document.querySelector(".sidebar");
+    const swipe = { id: null, startX: 0, startY: 0, dx: 0, moving: false, lastX: 0, lastTime: 0, speed: 0 };
+
+    function onPhone() { return matchMedia("(max-width: 760px)").matches; }
+
+    conversationView.addEventListener("pointerdown", (event) => {
+      if (!onPhone() || chatView.classList.contains("show-contacts") || event.button > 0) return;
+      swipe.id = event.pointerId;
+      swipe.startX = event.clientX;
+      swipe.startY = event.clientY;
+      swipe.dx = 0;
+      swipe.moving = false;
+      swipe.lastX = event.clientX;
+      swipe.lastTime = event.timeStamp;
+      swipe.speed = 0;
+    });
+
+    conversationView.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== swipe.id) return;
+      const dx = event.clientX - swipe.startX;
+      const dy = event.clientY - swipe.startY;
+      if (!swipe.moving) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swipe.id = null; return; }   // scrolling up/down: not a swipe
+        if (dx < 10) return;                     // wait for a clear move to the right
+        swipe.moving = true;
+        try { conversationView.setPointerCapture(event.pointerId); } catch (error) { /* pointer already gone */ }
+        conversationView.style.transition = "none";
+        sidebarView.style.transition = "none";
+        sidebarView.style.visibility = "visible";
+      }
+      // Speed of the finger (px per ms), for a quick flick.
+      const time = event.timeStamp - swipe.lastTime;
+      if (time > 0) swipe.speed = (event.clientX - swipe.lastX) / time;
+      swipe.lastX = event.clientX;
+      swipe.lastTime = event.timeStamp;
+      swipe.dx = Math.max(0, dx);
+      const progress = swipe.dx / conversationView.offsetWidth;
+      conversationView.style.transform = "translateX(" + swipe.dx + "px)";
+      sidebarView.style.transform = "translateX(" + (-25 + 25 * progress) + "%)";
+    });
+
+    function endSwipe(event) {
+      if (event.pointerId !== swipe.id) return;
+      swipe.id = null;
+      if (!swipe.moving) return;
+      swipe.moving = false;
+      const goBack = swipe.dx > conversationView.offsetWidth / 3 || swipe.speed > 0.5;
+      // Hand back to the CSS slide: it carries on from where the finger left it.
+      conversationView.style.transition = "";
+      sidebarView.style.transition = "";
+      conversationView.style.transform = "";
+      sidebarView.style.transform = "";
+      sidebarView.style.visibility = "";
+      if (goBack) chatView.classList.add("show-contacts");
+      // A swipe that started on a message must not also count as a tap on it (that click comes right after).
+      swipe.justEnded = true;
+      setTimeout(() => { swipe.justEnded = false; }, 0);
+    }
+    conversationView.addEventListener("click", (event) => {
+      if (swipe.justEnded) { event.stopPropagation(); event.preventDefault(); }
+    }, true);
+    conversationView.addEventListener("pointerup", endSwipe);
+    conversationView.addEventListener("pointercancel", endSwipe);
     document.getElementById("errorClose").addEventListener("click", () => { errorBar.hidden = true; });
 
     // Dark mode: saved on this phone, so it stays after a reload.
-    const themeButton = document.getElementById("themeButton");
+    const themeButtons = document.querySelectorAll(".theme-toggle");   // one on the log in page, one above the chat list
     function updateThemeButton() {
-      themeButton.textContent = document.documentElement.dataset.theme === "dark" ? "Light mode" : "Dark mode";
+      const label = document.documentElement.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+      themeButtons.forEach((button) => { button.setAttribute("aria-label", label); button.title = label; });
       document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === "dark" ? "#0f1c22" : "#f4f6f5";
     }
-    themeButton.addEventListener("click", () => {
+    function switchTheme() {
       const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
       localStorage.setItem("komyo-theme", next);
       updateThemeButton();
-    });
+    }
+    // A short cross-fade instead of a sudden flash (bright white at night hurts). Newer browsers fade one
+    // snapshot of the page (View Transition); older ones fade every colour for a moment instead.
+    function onThemeClick() {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) { switchTheme(); return; }
+      if (document.startViewTransition) {
+        document.startViewTransition(switchTheme).ready.catch(() => {});   // a quick second tap just skips the first fade
+        return;
+      }
+      document.documentElement.classList.add("theme-fading");
+      switchTheme();
+      setTimeout(() => document.documentElement.classList.remove("theme-fading"), 350);
+    }
+    themeButtons.forEach((button) => button.addEventListener("click", onThemeClick));
     updateThemeButton();
 
     // Log out: forget everything on this page and reconnect as nobody.
@@ -1751,6 +1983,11 @@
       if (!logPanel.hidden) { renderLog(); document.getElementById("logList").scrollTop = 1e9; }
     });
     document.getElementById("logClose").addEventListener("click", () => { logPanel.hidden = true; });
+    document.getElementById("flightToggle").addEventListener("click", (event) => {
+      const lane = document.getElementById("flight");
+      lane.hidden = !lane.hidden;
+      event.currentTarget.setAttribute("aria-pressed", String(!lane.hidden));
+    });
     document.getElementById("lossSlider").addEventListener("input", (event) => {
       lossPercent = Number(event.target.value);
       document.getElementById("lossValue").textContent = lossPercent + "%";
