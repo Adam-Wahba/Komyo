@@ -68,8 +68,9 @@ Every part is marked with a `Malak (connections)` or `Malak (group chat)` commen
   (no `:`, so `group:<name>` can never be confused with a username); every member in `group_create` must be a registered user.
 - **Phone code:** `client/groups.js` is one module, `GroupChat`. It owns the group list, the New group / Join group
   panel, the `groups` / `group` frames and the group parts of the chat screen (header line, sender names).
-  `index.html` creates it once with `GroupChat.create({ send, addContact, openConversation, ... })`: those
-  functions are the only things it uses from the chat page, so the two files depend on each other in one place.
+  `client/js/chat-page.js` creates it once with `GroupChat.create({ send, addContact, openConversation, ... })`: those
+  functions are the only things it uses from the chat page, so the dependency is in one place. `connection.js` passes
+  it the `groups` / `group` / `error` frames, and `chat.js` asks it for the header line and the sender names.
 - **Phone screen:** *New group* opens a panel: name + people to add (anyone you chat with or who is online), or
   *join a group* by its name. Groups appear in the chat list with a square avatar. In a group, each run of
   messages shows the sender's name, and the header shows members and how many are online.
@@ -114,13 +115,16 @@ the same text, to the same members, sent two ways, taking turns so both see the 
 
 Measured: time until the **last** member has it, and frames / bytes the **sender** uploads per message.
 
-| Clients | Group: until last member (ms, avg / median) | One by one (ms, avg / median) | Sender uploads: group vs one by one |
-|---:|---:|---:|---:|
-| 2 | — | — | — |
-| 3 | — | — | — |
-| 4 | — | — | — |
+Measured on the server laptop (median, until the last member has it; same numbers as in the report):
 
-Fill in from the run on the demo laptop. What to look at: the sender uploads 1 frame instead of N−1, so the phone's
+| Clients | Group message | One by one | Sender uploads: group vs one by one |
+|---:|---:|---:|---:|
+| 2 | 9.1 ms | 8.0 ms | 1 frame, 133 B vs 1 frame, 129 B |
+| 3 | 7.0 ms | 12.9 ms | 1 frame, 133 B vs 2 frames, 259 B |
+| 4 | 6.3 ms | 9.0 ms | 1 frame, 133 B vs 3 frames, 388 B |
+| 10 | 5.3 ms | 17.9 ms | 1 frame, 135 B vs 9 frames, 1176 B |
+
+What to look at: the sender uploads 1 frame instead of N−1, so the phone's
 upload grows with the group size only in the one-by-one case. On a real phone every frame crosses the Wi-Fi from the
 sender, so that difference matters more than on the laptop, where all clients share one machine and there is no Wi-Fi hop.
 
