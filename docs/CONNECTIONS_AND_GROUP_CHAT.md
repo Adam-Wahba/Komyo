@@ -96,6 +96,18 @@ Question: does message delay grow as more phones are connected?
 | 3 | 20 | — | — |
 | 4 | 20 | — | — |
 
+**Browser test: the real chat page without phones**, `npm run test:browser-scale` (first time: `npx playwright install chromium`).
+Same steps as the phone test, done by a script: it opens 1-4 browser pages running the real chat page, page 1 creates
+a new group with the others and sends 20 messages, and the numbers come from page 1's Network log. The pages run on
+the same computer as the server, so there is no Wi-Fi hop: phones add the Wi-Fi delay on top. Results (test machine, two runs):
+
+| Pages | Avg RTT to server (ms) | Avg delivered to all (ms) |
+|---:|---:|---:|
+| 1 | 13 / 11 | (no other members) |
+| 2 | 13 / 15 | 17 / 19 |
+| 3 | 15 / 14 | 18 / 18 |
+| 4 | 15 / 18 | 19 / 22 |
+
 **Extra test: the server alone**, `npm run test:scale` (or `--clients 1,5,10,25,50` to go past 4).
 Simulated clients on the laptop: one shared clock, so the one-way fan-out delay is exact, but there is no
 Wi-Fi hop. Use it to separate "the server is slower with more clients" from "the Wi-Fi is busier".

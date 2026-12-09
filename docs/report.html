@@ -126,7 +126,7 @@
 </table>
 <ul>
   <li>Ack time stays flat; fan-out grows slowly with members (one DB row and one send each). Occasional ≈ 50 ms spikes (95th percentile) at low counts are probably database writes; they don't grow with the number of clients.</li>
-  <li class="todo">TODO (Malak): same test with 1-4 real phones from the Network log (Avg RTT / Avg delivered) to add the Wi-Fi hop.</li>
+  <li>Through the real chat page (<code>tools/browser-scale-test.js</code>, 1-4 browser pages, 20 group messages, two runs): Avg RTT, 1-4 pages: 13/11 · 13/15 · 15/14 · 15/18 ms; Avg delivered, 2-4 pages: 17/19 · 18/18 · 19/22 ms. Test machine, no Wi-Fi hop; phones add it.</li>
 </ul>
 <h3>Additional-feature comparisons</h3>
 <ul>
