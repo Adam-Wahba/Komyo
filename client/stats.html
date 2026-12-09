@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komyo · Server stats</title>
+  <link rel="icon" href="/logo.png">
+  <script>
+    // Same light/dark choice as the chat page.
+    document.documentElement.dataset.theme = localStorage.getItem("komyo-theme")
+      || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+  <style>
+    /* Haya: live server stats page. Colours match the chat page (client/index.html). */
+    :root {
+      --bg: #f4f6f5; --surface: #ffffff; --ink: #15262e; --muted: #56676c; --line: #e1e7e5;
+      --teal: #0f7f76; --teal-soft: #e3f3f1; --red: #b3392b;
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1c22; --surface: #15262e; --ink: #e8eef0; --muted: #a9b8bc; --line: #263941;
+      --teal: #19b3a3; --teal-soft: #173a3d; --red: #e07a6c;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    header img { width: 40px; height: 40px; border-radius: 50%; }
+    h1 { font-size: 20px; margin: 0; }
+    .live { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+    .live.off .dot { background: var(--red); }
+    a.back { color: var(--teal); font-weight: 600; text-decoration: none; font-size: 14px; }
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .tile .label { color: var(--muted); font-size: 13px; }
+    .tile .value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tile .split { color: var(--muted); font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; color: var(--muted); }
+    thead th { background: var(--teal-soft); color: var(--ink); font-size: 13px; }
+    tr.section td { background: var(--bg); color: var(--ink); font-weight: 600; font-size: 13px; text-align: left; }
+    tbody tr:last-child td { border-bottom: 0; }
+    p.note { color: var(--muted); font-size: 13px; margin-top: 14px; }
+    @media (max-width: 520px) {
+      .tiles { grid-template-columns: 1fr; }
+      .tile .value { font-size: 24px; }
+      th, td { padding: 8px 10px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/logo.png" alt="">
+      <div>
+        <h1>Server stats</h1>
+        <a id="backToChat" class="back" href="/">‹ Back to chat</a>
+      </div>
+      <span id="live" class="live"><span class="dot"></span><span id="liveText">Connecting…</span></span>
+    </header>
+
+    <!-- The three headline numbers -->
+    <section class="tiles">
+      <div class="tile">
+        <div class="label">Active connections</div>
+        <div class="value" id="connections">–</div>
+        <div class="split" id="connectionsSplit"></div>
+      </div>
+      <div class="tile">
+        <div class="label">Chat messages / s</div>
+        <div class="value" id="messageRate">–</div>
+        <div class="split">average of the last 5 s</div>
+      </div>
+      <div class="tile">
+        <div class="label">Data / s</div>
+        <div class="value" id="dataRate">–</div>
+        <div class="split">both directions, both protocols</div>
+      </div>
+    </section>
+
+    <!-- WebSocket vs polling, side by side -->
+    <table>
+      <thead>
+        <tr><th>Metric</th><th>WebSocket</th><th>Polling</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <p class="note">
+      Polling keeps sending a request every second even when nobody is chatting, and every
+      request and answer repeats its HTTP headers. That is why polling shows data per second
+      while the chat is idle, and WebSocket shows almost none.
+    </p>
+  </main>
+
+  <script>
+    // Haya: every second, ask the server for its numbers (GET /stats) and redraw the page.
+    const REFRESH_EVERY = 1000;
+
+    // 1536 -> "1.5 KB"
+    function formatBytes(bytes) {
+      if (bytes < 1024) return Math.round(bytes) + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / 1024 / 1024).toFixed(2) + " MB";
+    }
+
+    // Data used per chat message = all bytes / number of chat messages (since the server started).
+    function bytesPerMessage(total) {
+      if (total.chatMessages === 0) return "–";
+      return formatBytes((total.bytesIn + total.bytesOut) / total.chatMessages);
+    }
+
+    function draw(stats) {
+      const now = stats.lastFiveSeconds;
+      const all = stats.sinceStart;
+      const ws = now.websocket, poll = now.polling;
+
+      document.getElementById("connections").textContent = stats.connections.total;
+      document.getElementById("connectionsSplit").textContent =
+        stats.connections.websocket + " WebSocket · " + stats.connections.polling + " polling";
+      document.getElementById("messageRate").textContent =
+        (ws.chatMessagesPerSecond + poll.chatMessagesPerSecond).toFixed(1);
+      document.getElementById("dataRate").textContent =
+        formatBytes(ws.bytesPerSecond + poll.bytesPerSecond);
+
+      // [label, WebSocket value, polling value], or a section title
+      const rows = [
+        "Right now (last 5 s)",
+        ["Connections", stats.connections.websocket, stats.connections.polling],
+        ["Frames / s", ws.framesPerSecond, poll.framesPerSecond],
+        ["Chat messages / s", ws.chatMessagesPerSecond, poll.chatMessagesPerSecond],
+        ["Data / s", formatBytes(ws.bytesPerSecond), formatBytes(poll.bytesPerSecond)],
+        ["HTTP requests / s", "–", poll.httpRequestsPerSecond],
+        "Since the server started",
+        ["Frames in / out", all.websocket.framesIn + " / " + all.websocket.framesOut,
+                            all.polling.framesIn + " / " + all.polling.framesOut],
+        ["Chat messages", all.websocket.chatMessages, all.polling.chatMessages],
+        ["Data in", formatBytes(all.websocket.bytesIn), formatBytes(all.polling.bytesIn)],
+        ["Data out", formatBytes(all.websocket.bytesOut), formatBytes(all.polling.bytesOut)],
+        ["Data per chat message", bytesPerMessage(all.websocket), bytesPerMessage(all.polling)],
+        ["HTTP requests", "–", all.polling.httpRequests]
+      ];
+
+      const body = document.getElementById("rows");
+      body.textContent = "";
+      for (const row of rows) {
+        const tr = document.createElement("tr");
+        if (typeof row === "string") {
+          tr.className = "section";
+          const td = document.createElement("td");
+          td.colSpan = 3;
+          td.textContent = row;
+          tr.append(td);
+        } else {
+          for (const cell of row) {
+            const td = document.createElement("td");
+            td.textContent = cell;
+            tr.append(td);
+          }
+        }
+        body.append(tr);
+      }
+
+      document.getElementById("live").classList.remove("off");
+      document.getElementById("liveText").textContent = "Live · up " + stats.uptimeSeconds + " s";
+    }
+
+    async function refresh() {
+      try {
+        const answer = await fetch("/stats", { cache: "no-store" });
+        draw(await answer.json());
+      } catch (error) {
+        document.getElementById("live").classList.add("off");
+        document.getElementById("liveText").textContent = "Server offline";
+      }
+      setTimeout(refresh, REFRESH_EVERY);
+    }
+    refresh();
+
+        // "Back to chat": if the chat page opened this tab (Server stats button), just close
+    // this tab, so you land on your chat still logged in. Otherwise, open the chat page.
+    document.getElementById("backToChat").addEventListener("click", (event) => {
+      if (window.opener) {
+        event.preventDefault();
+        window.close();
+      }
+    });
+  </script>
+</body>
+</html>

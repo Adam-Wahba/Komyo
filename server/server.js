@@ -4,12 +4,16 @@ const os = require("os");
 const path = require("path");
 const { Server } = require("socket.io");
 const database = require("./database");
+const polling = require("./polling"); // Haya: Protocol 2 (HTTP polling)
+const stats = require("./stats");     // Haya: live server metrics
 
 // Malak (connections): the port can be changed with PORT=4000 node server/server.js
 const PORT = Number(process.env.PORT) || 3000;
 
 // Part 1: HTTP. Any phone that opens the address gets the chat page
 const server = http.createServer((req, res) => {
+  if (polling.handleHttp(req, res)) return; // Haya: /poll/... routes
+  if (stats.handleHttp(req, res)) return;   // Haya: /stats and /stats.html
   if (req.url === "/logo.png") {
     const logo = path.join(__dirname, "..", "client", "logo.png");
     fs.readFile(logo, (err, data) => {
@@ -134,12 +138,13 @@ function handleGroupMsg(socket, m) {
   }
   socket.emit("message", { type: "ack", id: m.id, from: "server" });
   if (!saved) return;
-  // socket.to(room) = everyone in the room EXCEPT the sender. Offline members get it at their next login.
-  socket.to(roomOf(groupName)).emit("message", message);
+  // toRoom(room, socket) = everyone in the room EXCEPT the sender, on both protocols. Offline members get it at their next login.
+  polling.toRoom(roomOf(groupName), socket).emit("message", message); // Haya: polling members too
 }
 
 // ---------- One phone's connection ----------
-io.on("connection", (socket) => {
+// Haya: a named function, so a WebSocket (Protocol 1) and a polling client (Protocol 2) get the same setup.
+function onConnection(socket) {
   console.log(`[${clock()}] + phone connected from ${phoneAddress(socket)} (socket ${socket.id})`);
 
   socket.on("message", (m) => {
@@ -159,12 +164,15 @@ io.on("connection", (socket) => {
     // the old socket closing must not mark them offline.
     if (name && users[name] === socket) {
       delete users[name];
-      io.to(ONLINE_ROOM).emit("message", { type: "left", user: name });
+      polling.toRoom(ONLINE_ROOM).emit("message", { type: "left", user: name }); // Haya: polling users too
     }
     // reason: "transport close" (page closed), "ping timeout" (Wi-Fi lost), "server namespace disconnect" (replaced)...
     console.log(`[${clock()}] - ${name || "phone"} disconnected (${reason}). ${onlineCount()} online`);
   });
-});
+}
+io.on("connection", onConnection);
+polling.setup(onConnection, io);        // Haya: polling clients go through the same rules
+stats.setup(io, polling.sessionCount);  // Haya: count traffic of both protocols for the stats page
 
 function handleFrame(socket, m) {
   if (!m || typeof m !== "object" || Array.isArray(m)) {
@@ -189,7 +197,7 @@ function handleFrame(socket, m) {
     if (oldName && oldName !== username && users[oldName] === socket) {
       delete users[oldName];
       socket.leave(ONLINE_ROOM);
-      io.to(ONLINE_ROOM).emit("message", { type: "left", user: oldName });
+      polling.toRoom(ONLINE_ROOM).emit("message", { type: "left", user: oldName }); // Haya: polling users too
     }
 
     // Replace an older connection for the same account so one username has one active socket.
@@ -202,7 +210,7 @@ function handleFrame(socket, m) {
     if (previousSocket && previousSocket !== socket) previousSocket.disconnect(true);
 
     // Malak (connections): tell everyone else this user came online (not if they only switched device).
-    if (!alreadyOnline) socket.to(ONLINE_ROOM).emit("message", { type: "joined", user: username });
+    if (!alreadyOnline) polling.toRoom(ONLINE_ROOM, socket).emit("message", { type: "joined", user: username }); // Haya: polling users too
     socket.join(ONLINE_ROOM);
     console.log(`[${clock()}] > ${username} logged in from ${phoneAddress(socket)}. ${onlineCount()} online: ${Object.keys(users).join(", ")}`);
 
@@ -313,7 +321,7 @@ function handleFrame(socket, m) {
     if (m.type === "react" && typeof m.to === "string" && m.to.startsWith("group:")) {
       const groupName = database.resolveGroup(m.to.slice("group:".length));
       if (!groupName || !database.isGroupMember(groupName, socket.data.name)) return;
-      socket.to(roomOf(groupName)).emit("message", { ...m, from: socket.data.name, to: roomOf(groupName) });
+      polling.toRoom(roomOf(groupName), socket).emit("message", { ...m, from: socket.data.name, to: roomOf(groupName) }); // Haya: polling members too
       return;
     }
     const recipient = database.resolveUsername(m.to);
