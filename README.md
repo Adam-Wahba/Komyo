@@ -33,7 +33,16 @@ One laptop runs the **server**; each team member's **phone** opens the chat web 
 
 ```
 server/   Node.js server code
-client/   Phone web page (HTML, CSS, JS)
+client/   Phone web page
+  index.html     page layout (HTML only)
+  style.css      all styles
+  polling.js     Haya: WebSocket or HTTP polling transport
+  groups.js      Malak: group chat
+  stats.html     Haya: live server stats page
+  js/            the chat page's scripts, loaded in this order:
+    state.js, protocol1.js, chat.js, accounts.js (Mohamed Tarek), login-animation.js,
+    chat-page.js, network-log.js, games.js, friends.js, mascot.js, connection.js,
+    protocol-switch.js (Haya)
 docs/     Design documents (message format, report)
 tools/    Measurement scripts (scalability test)
 ```

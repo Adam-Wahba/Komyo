@@ -32,6 +32,17 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // Adam: the page's style sheet and script files (client/style.css, client/js/*.js).
+  // The pattern only allows those names, so a request can never read any other file.
+  if (/^\/(style\.css|js\/[a-z0-9-]+\.js)$/.test(req.url)) {
+    const type = req.url.endsWith(".css") ? "text/css" : "text/javascript";
+    fs.readFile(path.join(__dirname, "..", "client", req.url), (err, data) => {
+      if (err) { res.writeHead(404); res.end("not found"); return; }
+      res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
+      res.end(data);
+    });
+    return;
+  }
   const file = path.join(__dirname, "..", "client", "index.html");
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(500); res.end("cannot read index.html"); return; }

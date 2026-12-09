@@ -29,7 +29,7 @@
 <h2>1. Overview and roles</h2>
 <ul>
   <li><b>Architecture:</b> one laptop runs the server (Node.js + Socket.IO + SQLite); each phone opens the chat page (<code>client/index.html</code>) in its browser. Nothing is installed on the phones, and no internet connection is needed.</li>
-  <li><b>Folders:</b> <code>server/</code> (server.js, database.js, polling.js, stats.js) · <code>client/</code> (chat page, polling.js, stats.html) · <code>docs/</code> (protocol and design notes) · <code>tools/</code> (scalability test).</li>
+  <li><b>Folders:</b> <code>server/</code> (server.js, database.js, polling.js, stats.js) · <code>client/</code> (index.html, style.css, polling.js, groups.js, stats.html, <code>js/</code> with one script per part) · <code>docs/</code> (protocol and design notes) · <code>tools/</code> (scalability test).</li>
   <li><b>Roles:</b> Malak: connections, network/link setup, group chat · Adam: Protocol 1 (JSON frames, acks, resends, duplicate rules), chat UI · Haya: Protocol 2 (HTTP polling), live server stats · Mohamed Tarek: accounts, SQLite storage, history, offline sync.</li>
 </ul>
 
