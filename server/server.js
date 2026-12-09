@@ -23,6 +23,15 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // Malak (group chat): the phone-side group code (client/groups.js), loaded by index.html.
+  if (req.url === "/groups.js") {
+    fs.readFile(path.join(__dirname, "..", "client", "groups.js"), (err, data) => {
+      if (err) { res.writeHead(404); res.end("not found"); return; }
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+      res.end(data);
+    });
+    return;
+  }
   const file = path.join(__dirname, "..", "client", "index.html");
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(500); res.end("cannot read index.html"); return; }

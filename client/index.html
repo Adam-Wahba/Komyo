@@ -650,6 +650,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/polling.js"></script>
+  <script src="/groups.js"></script>   <!-- Malak: group chat (GroupChat) -->
   <script>
     const socket = createTransport();   // Haya: WebSocket or HTTP polling (client/polling.js)
     const conversations = new Map();
@@ -759,9 +760,6 @@
     }
 
     const contacts = new Set();      // chat list keys: a username, or "group:<name>" for a group
-    // Malak (group chat): "group:<name>" -> its member list, from the server's "groups" / "group" frames.
-    const groups = new Map();
-    let groupPending = false;        // waiting for the server to answer our create/join
     let myName = "";
     let currentContact = "";
     let credentials = null;
@@ -837,15 +835,9 @@
       return list[list.length - 1];
     }
 
-    // Malak (group chat): a group chat is keyed "group:<name>", exactly the "to" of its messages.
-    function isGroup(key) {
-      return typeof key === "string" && key.startsWith("group:");
-    }
-
-    // What to show for a chat-list key: "group:Team" -> "Team", "Adam" -> "Adam".
-    function displayName(key) {
-      return isGroup(key) ? key.slice("group:".length) : key;
-    }
+    // Malak (group chat): a group chat is keyed "group:<name>". Both helpers live in client/groups.js.
+    const isGroup = GroupChat.isGroup;           // "group:Team" -> true
+    const displayName = GroupChat.displayName;   // "group:Team" -> "Team"
 
     function addContact(name) {
       if (!name || name === myName) return;
@@ -1014,13 +1006,9 @@
         if (!firstDraw && !(message.id in drawnBefore)) drawn.enterAt[message.id] = Date.now();   // new since last time
         keepMoving(bubble, "enter", drawn.enterAt[message.id], ENTER_MS);
         drawn.status[message.id] = messageStatus[message.id] || "";
-        // Malak (group chat): in a group, show who wrote it above the first bubble of each run.
-        if (isGroup(currentContact) && message.from !== myName && !grouped) {
-          const sender = document.createElement("div");
-          sender.className = "sender";
-          sender.textContent = message.from;
-          bubble.append(sender);
-        }
+        // Malak (group chat): in a group, who wrote it, above the first bubble of each run.
+        const sender = groupChat.senderLabel(message, currentContact, !grouped);
+        if (sender) bubble.append(sender);
         const body = document.createElement("div");
         if (isPhoto(message.text)) {
           bubble.classList.add("photo");
@@ -1254,10 +1242,8 @@
       if (!currentContact) return;
       // Malak (group chat): a group has no "online" or "typing": show its members and how many are online.
       if (isGroup(currentContact)) {
-        const members = groups.get(currentContact) || [];
-        const onlineNow = members.filter((name) => onlineUsers.has(name)).length;
         const subtitle = document.getElementById("conversationSubtitle");
-        subtitle.textContent = members.length + " members · " + onlineNow + " online · " + members.join(", ");
+        subtitle.textContent = groupChat.headerText(currentContact);
         subtitle.className = "conv-status";
         const avatar = document.getElementById("conversationAvatar");
         avatar.hidden = false;
@@ -1830,8 +1816,8 @@
       [waitingForAck, messageStatus, unread, typingTimers, lastSeenSent, rttInfo, reactions, scores].forEach((store) => {
         for (const key in store) delete store[key];
       });
-      conversations.clear(); knownIds.clear(); contacts.clear(); onlineUsers.clear(); groups.clear();
-      groupPending = false;
+      conversations.clear(); knownIds.clear(); contacts.clear(); onlineUsers.clear();
+      groupChat.reset();   // Malak: forget groups, close the group panel
       credentials = null; myName = ""; currentContact = "";
       messageInput.disabled = true; sendButton.disabled = true; photoButton.disabled = true;
       photoViewer.hidden = true;
@@ -1840,7 +1826,6 @@
       document.getElementById("conversationSubtitle").className = "conv-status";
       document.getElementById("conversationAvatar").hidden = true;
       errorBar.hidden = true;
-      groupPanel.hidden = true;
       chatView.hidden = true;
       chatView.classList.add("show-contacts");
       authView.hidden = false;
@@ -1851,103 +1836,18 @@
       socket.connect();
     });
 
-    // ---------- Malak (group chat): New group / Join group panel ----------
-    const groupPanel = document.getElementById("groupPanel");
-    const groupCreate = document.getElementById("groupCreate");
-
-    function chosenMembers() {
-      return [...document.querySelectorAll("#memberList input:checked")].map((box) => box.value);
-    }
-
-    function updateGroupForm() {
-      const members = chosenMembers();
-      document.getElementById("memberCount").textContent = members.length + " selected";
-      // Members are optional: others can also join later by typing the group's name.
-      groupCreate.disabled = groupPending || !document.getElementById("groupName").value.trim();
-      document.getElementById("groupJoin").disabled = groupPending || !document.getElementById("joinName").value.trim();
-    }
-
-    function openGroupPanel() {
-      const list = document.getElementById("memberList");
-      list.replaceChildren();
-      // People you can add: everyone you have a chat with or who is online now (not groups, not you).
-      const people = [...new Set([...contacts, ...onlineUsers])].filter((name) => !isGroup(name) && name !== myName);
-      if (!people.length) {
-        const empty = document.createElement("div");
-        empty.className = "group-notice";
-        empty.textContent = "Nobody to add yet. Create the group anyway and others can join it by its name.";
-        list.append(empty);
-      }
-      people.sort((a, b) => a.localeCompare(b)).forEach((name) => {
-        const row = document.createElement("label");
-        row.className = "member";
-        const box = document.createElement("input");
-        box.type = "checkbox";
-        box.value = name;
-        box.addEventListener("change", updateGroupForm);
-        const label = document.createElement("span");
-        label.textContent = name;
-        row.append(box, makeAvatar(name), label);
-        list.append(row);
-      });
-      document.getElementById("groupName").value = "";
-      document.getElementById("joinName").value = "";
-      document.getElementById("groupNotice").textContent = "";
-      groupPending = false;
-      updateGroupForm();
-      groupPanel.hidden = false;
-      document.getElementById("groupName").focus();
-    }
-
-    // Same name rule as the server: 1-40 letters, numbers, spaces, _ . or - (no ":").
-    function checkGroupName(name) {
-      if (/^[A-Za-z0-9 _.-]{1,40}$/.test(name)) return true;
-      document.getElementById("groupNotice").textContent = "Use 1–40 letters, numbers, spaces, _ . or -.";
-      return false;
-    }
-
-    // Ask the server to create the group. Its answer is a "group" frame (handled below), or an "error".
-    function createGroup(name, members) {
-      if (!checkGroupName(name)) return;
-      groupPending = true;
-      updateGroupForm();
-      document.getElementById("groupNotice").textContent = "Creating " + name + "…";
-      send({ type: "group_create", name: name, members: members });
-    }
-
-    function joinGroup(name) {
-      if (!checkGroupName(name)) return;
-      groupPending = true;
-      updateGroupForm();
-      document.getElementById("groupNotice").textContent = "Joining " + name + "…";
-      send({ type: "group_join", name: name });
-    }
-
-    // The server tells us about a group we're in: at login ("groups"), or when it is created / someone joins ("group").
-    function rememberGroup(group) {
-      if (!group || typeof group.name !== "string" || !Array.isArray(group.members)) return;
-      const key = "group:" + group.name;
-      groups.set(key, group.members);
-      addContact(key);
-      if (currentContact === key) updateHeaderStatus();
-      return key;
-    }
-
-    document.getElementById("newGroupButton").addEventListener("click", openGroupPanel);
-    document.getElementById("groupName").addEventListener("input", updateGroupForm);
-    document.getElementById("joinName").addEventListener("input", updateGroupForm);
-    document.getElementById("groupJoin").addEventListener("click", () => joinGroup(document.getElementById("joinName").value.trim()));
-    document.getElementById("joinName").addEventListener("keydown", (event) => {
-      if (event.key !== "Enter") return;
-      event.preventDefault();   // don't submit the create form
-      if (!document.getElementById("groupJoin").disabled) joinGroup(event.target.value.trim());
-    });
-    document.getElementById("groupCancel").addEventListener("click", () => { groupPanel.hidden = true; });
-    groupPanel.addEventListener("click", (event) => { if (event.target === groupPanel) groupPanel.hidden = true; });
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape") groupPanel.hidden = true; });
-    document.getElementById("groupForm").addEventListener("submit", (event) => {
-      event.preventDefault();
-      createGroup(document.getElementById("groupName").value.trim(), chosenMembers());
+    // ---------- Malak (group chat): all group code is in client/groups.js ----------
+    // These are the only parts of this page it uses.
+    const groupChat = GroupChat.create({
+      send: send,
+      addContact: addContact,
+      openConversation: openConversation,
+      refreshHeader: updateHeaderStatus,
+      makeAvatar: makeAvatar,
+      myName: () => myName,
+      currentChat: () => currentContact,
+      people: () => [...new Set([...contacts, ...onlineUsers])],
+      isOnline: (name) => onlineUsers.has(name),
     });
 
     // ---------- Network log panel ----------
@@ -2708,17 +2608,8 @@
         (message.online || []).forEach((name) => onlineUsers.add(name));        renderContacts();
         renderMessages();
         updateHeaderStatus();
-      } else if (message.type === "groups") {
-        // Malak (group chat): sent once after login_ok: every group we're in, with its members.
-        (message.groups || []).forEach(rememberGroup);
-      } else if (message.type === "group") {
-        // Malak (group chat): a group was created with us in it, someone joined it, or we joined it.
-        const key = rememberGroup(message);
-        if (key && groupPending && message.by === myName) {
-          groupPending = false;
-          groupPanel.hidden = true;
-          openConversation(key);
-        }
+      } else if (groupChat.handleFrame(message)) {
+        // Malak (group chat): "groups" / "group" frames, handled in client/groups.js.
       } else if (message.type === "joined") {
         onlineUsers.add(message.user);
         renderContacts();
@@ -2790,11 +2681,8 @@
           resetPacket();   // e.g. wrong password: stop the log in animation
           setBusy(false);
           setNotice(message.reason);
-        } else if (groupPending && !groupPanel.hidden) {
-          // Malak (group chat): the answer to our create/join, e.g. "already exists". Show it in the panel.
-          groupPending = false;
-          document.getElementById("groupNotice").textContent = message.reason;
-          updateGroupForm();
+        } else if (groupChat.handleError(message.reason)) {
+          // Malak (group chat): the answer to our create/join (e.g. "already exists"), shown in the group panel.
         } else {
           // Errors have no id, so a retrying message would show it on every try. Show it once only.
           let showIt = true;
