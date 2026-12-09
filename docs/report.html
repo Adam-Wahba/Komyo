@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Komyo: Design Document</title>
+<style>
+  @page { size: A4; margin: 12mm 14mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 11pt; line-height: 1.18; color: #15262e; margin: 0; }
+  h1 { font-size: 17pt; margin: 0 0 1mm; color: #0f7f76; }
+  .sub { margin: 0 0 3mm; font-size: 10.5pt; }
+  h2 { font-size: 12.5pt; margin: 2.6mm 0 .8mm; color: #0f7f76; border-bottom: 1px solid #cfe3e1; padding-bottom: .6mm; }
+  h3 { font-size: 11pt; margin: 2mm 0 .5mm; }
+  ul { margin: .5mm 0 1mm; padding-left: 5mm; }
+  li { margin: .3mm 0; }
+  code { font-family: Consolas, monospace; font-size: 10pt; background: #eef5f4; padding: 0 .6mm; border-radius: 2px; }
+  table { border-collapse: collapse; margin: 1mm 0 1.5mm; font-size: 10.5pt; }
+  th, td { border: 1px solid #b9d3d0; padding: .5mm 2mm; text-align: left; }
+  th { background: #e4f1ef; }
+  td.n { text-align: right; }
+  .who { color: #5b6d72; font-weight: normal; font-size: 10pt; }
+  .todo { background: #fff3b0; }
+</style>
+</head>
+<body>
+
+<h1>Komyo: Real-Time Client-Server Messaging System</h1>
+<p class="sub">CSEN 503, Winter 2026 · Team: Adam Wahba (64-20659), Malak Mohamed (64-7615), Haya Yousri (64-10924), Mohamed Tarek (61-3012) · Repo: github.com/Adam-Wahba/Komyo</p>
+
+<h2>1. Overview and roles</h2>
+<ul>
+  <li><b>Architecture:</b> one laptop runs the server (Node.js + Socket.IO + SQLite); each phone opens the chat page (<code>client/index.html</code>) in its browser. Nothing is installed on the phones, and no internet connection is needed.</li>
+  <li><b>Folders:</b> <code>server/</code> (server.js, database.js, polling.js, stats.js) · <code>client/</code> (chat page, polling.js, stats.html) · <code>docs/</code> (protocol and design notes) · <code>tools/</code> (scalability test).</li>
+  <li><b>Roles:</b> Malak: connections, network/link setup, group chat · Adam: Protocol 1 (JSON frames, acks, resends, duplicate rules), chat UI · Haya: Protocol 2 (HTTP polling), live server stats · Mohamed Tarek: accounts, SQLite storage, history, offline sync.</li>
+</ul>
+
+<h2>2. Network and link layer <span class="who">(Malak)</span></h2>
+<ul>
+  <li>Laptop and phones join the same Wi-Fi (one subnet). The access point forwards frames at the link layer; ARP (done by the OS) finds the laptop's MAC address.</li>
+  <li>The server listens on <code>0.0.0.0:3000</code> (every network card), not <code>127.0.0.1</code>, so other devices can connect. Port can be changed with <code>PORT</code>.</li>
+  <li>At start it prints the laptop's LAN IPv4 addresses (<code>os.networkInterfaces()</code>), e.g. <code>http://172.20.10.3:3000</code>; phones type that address.</li>
+  <li>Demo checklist: phone hotspot (campus Wi-Fi often isolates clients), firewall allows Node, server address tested from one phone first.</li>
+</ul>
+
+<h2>3. Transport layer</h2>
+<h3>Connections <span class="who">(Malak)</span></h3>
+<ul>
+  <li>Each phone keeps one long-lived TCP connection (an HTTP request upgraded to a WebSocket). Node's single event loop serves all sockets at once; <code>users[name] → socket</code> maps users to connections.</li>
+  <li><b>Heartbeat</b> <code>pingInterval 10 s / pingTimeout 5 s</code>: a phone that leaves Wi-Fi sends no TCP FIN, so the server notices through the missing pong, within 15 s (the Socket.IO default is about 45 s). Trade-off: faster detection costs more ping traffic.</li>
+  <li><b>Closed sockets:</b> <code>disconnect</code> removes only that user and sends <code>left</code>. Every frame is handled in <code>try/catch</code>, so a bad frame gets an <code>error</code> reply. An uncaught exception would stop the Node process and drop every phone.</li>
+  <li>Same account on a second device: the new socket replaces the old one first, so others see no false <code>left</code>/<code>joined</code>.</li>
+</ul>
+<h3>Reliability on top of TCP <span class="who">(Adam)</span></h3>
+<ul>
+  <li>TCP is reliable only within one connection (phone to server). A message can still be lost if a connection drops or the receiver is offline, so we added application-level ACKs that work like TCP's ACK and retransmission (Lectures 6-7).</li>
+  <li>Server ack = ✓ (sent), receiver ack = ✓✓ (delivered), <code>seen</code> = read.</li>
+  <li><b>Retransmission:</b> if no server ack arrives within 3 s, the phone resends the same object with the same id, up to 5 tries, then marks it "Not sent" (tap to retry). The user sees only one error message.</li>
+  <li><b>No duplicates:</b> message <code>id</code> = sender + install id + counter. The server's <code>INSERT OR IGNORE</code> acks a repeated id without saving or forwarding it again; the phone also skips ids it already shows (<code>knownIds</code>). The ✓✓ update is safe to run twice.</li>
+  <li><b>Tested:</b> with each first server ack skipped, every message was resent exactly once, reached ✓✓, and appeared once on the receiver. The Network log has a packet-loss slider (0-50%) to show this live.</li>
+</ul>
+
+<h2>4. Application layer: two protocols</h2>
+<h3>Protocol 1: custom JSON frames over WebSocket <span class="who">(Adam)</span></h3>
+<ul>
+  <li>Every frame is one JSON object with a <code>type</code>: e.g. <code>{"type":"msg","id":"Adam-k3-7","from":"Adam","to":"Haya","text":"hi","time":1765280000000}</code>, answered by <code>{"type":"ack","id":"Adam-k3-7","from":"server"}</code>.</li>
+  <li>Types: <code>register, login, login_ok, history, msg, ack, error, typing, seen, edit, react, game, joined, left, group_create, group_join, group, groups</code> (full table in <code>docs/MESSAGE_FORMAT.md</code>).</li>
+  <li><b>Field checks:</b> the server rejects frames that are not objects or miss a required field with <code>{"type":"error","reason":"missing field: to"}</code>; an unknown recipient also gets an <code>error</code>. Photos are normal <code>msg</code> frames (JPEG data URL, shrunk to 1280 px, max 2 MB), so acks and offline sync work unchanged.</li>
+  <li>Hints such as <code>typing</code> are not saved or acked (losing one is harmless).</li>
+</ul>
+<h3>Protocol 2: HTTP polling <span class="who">(Haya)</span></h3>
+<ul>
+  <li>Routes: <code>POST /poll/connect</code> (returns a secret session id) · <code>POST /poll/send</code> (one frame) · <code>GET /poll/receive?since=N</code> every <b>1 s</b> · <code>POST /poll/disconnect</code>. Same JSON frames as Protocol 1.</li>
+  <li>With HTTP the server can only answer requests, so frames wait in a queue per phone, each with a sequence number. The phone sends the last number it received; the server deletes older frames and sends newer ones. If an answer is lost, the phone asks again with the same number, so frames are neither lost nor repeated.</li>
+  <li>Each polling session is wrapped in a <code>PollClient</code> with the same functions as a socket, so <code>server.js</code> runs the same rules for both; <code>toRoom()</code> reaches WebSocket and polling users in a room. A WebSocket phone and a polling phone can chat with each other. A phone that has not polled for 10 s counts as disconnected.</li>
+  <li>The Protocol button switches protocol without logging out.</li>
+</ul>
+<h3>Live server metrics <span class="who">(Haya)</span></h3>
+<ul>
+  <li><code>/stats.html</code> (button "Server stats"): active WebSocket and polling connections, frames and bytes in/out, chat messages, HTTP requests, per-second rates (5 s window), per protocol. JSON at <code>/stats</code>.</li>
+  <li>Phone side: Network log shows every frame in/out (password masked), an animated packet lane, RTT per message (resent messages not timed, Karn's rule).</li>
+</ul>
+
+<h2>5. Additional features</h2>
+<h3>Accounts and persistent storage <span class="who">(Mohamed Tarek)</span></h3>
+<ul>
+  <li>Register/log in: username 3-24 letters, digits or _; password 8-128 characters, stored as a salted scrypt hash.</li>
+  <li>SQLite (<code>node:sqlite</code>) stores accounts and every private message (id, from, to, text, time, delivered, seen, edited, reply_to). A message is saved before it is acked, so an ack means the message is on disk.</li>
+  <li><b>History:</b> on login the server sends saved messages; the phone splits them into one chat per person and restores ✓/✓✓/Seen.</li>
+  <li><b>Offline sync:</b> messages with <code>delivered = 0</code> stay in SQLite (even across server restarts) and are pushed right after the receiver logs in, no refresh needed; the receiver's ack marks them delivered.</li>
+</ul>
+<h3>Group chat <span class="who">(Malak)</span></h3>
+<ul>
+  <li>Frames <code>group_create</code>, <code>group_join</code>, <code>group</code>, <code>groups</code>; a group message is a normal <code>msg</code> with <code>"to":"group:Team"</code>, so acks, resends and photos reuse Protocol 1.</li>
+  <li>Each group is a Socket.IO room, and the server sends a message to the room once.</li>
+  <li>Tables <code>chat_groups, group_members, group_messages, group_deliveries</code>. Message + one delivery row per member are saved in one transaction. In a group, ✓✓ means every member acked. Offline members get their undelivered rows at login.</li>
+</ul>
+<h3>Smaller extras <span class="who">(Adam)</span></h3>
+<ul>
+  <li>Typing indicator, read receipts, edit (saved), reactions, reply-to, photos, mini-games (tic-tac-toe moves are numbered, acked and resent), dark mode, login animation that shows the login frame wrapped in App/TCP/IP/Wi-Fi layers.</li>
+</ul>
+
+<h2>6. Performance evaluation</h2>
+<h3>Metric 1: Latency <span class="who">(Haya, two Chrome windows, 10 messages, 0% loss)</span></h3>
+<table>
+  <tr><th></th><th>Server ack ✓ avg (range)</th><th>Delivered ✓✓ avg (range)</th></tr>
+  <tr><td>WebSocket</td><td class="n">6.9 ms (4-20)</td><td class="n">13.1 ms (10-26)</td></tr>
+  <tr><td>Polling (1 s)</td><td class="n">361 ms (172-640)</td><td class="n">1174 ms (622-1445)</td></tr>
+</table>
+<h3>Metric 2: Protocol comparison, WebSocket vs polling <span class="who">(Haya, from /stats)</span></h3>
+<table>
+  <tr><th></th><th>WebSocket</th><th>Polling (1 s)</th></tr>
+  <tr><td>Data while idle, per user</td><td class="n">≈ 0 B/s</td><td class="n">≈ 800 B/s (≈ 2.9 MB/hour)</td></tr>
+  <tr><td>Data per chat message (in + out)</td><td class="n">≈ 0.6 KB</td><td class="n">≈ 3.3 KB</td></tr>
+  <tr><td>Delivered delay</td><td class="n">≈ 13 ms</td><td class="n">≈ 1.2 s (≈ 90× slower)</td></tr>
+</table>
+<ul>
+  <li>Each empty poll costs ≈ 800 B, almost all HTTP headers. Polling cost grows with time and number of users; WebSocket cost grows only with real messages. Polling is simpler and works with plain HTTP, but its delay is bounded by the poll interval.</li>
+</ul>
+<h3>Metric 3: Scalability <span class="who">(Malak's <code>npm run test:scale</code>, 30 group messages per round, server laptop, simulated clients)</span></h3>
+<table>
+  <tr><th>Clients</th><th>Server ack RTT, median</th><th>Fan-out to last member, median</th><th>Lost</th></tr>
+  <tr><td class="n">1</td><td class="n">4.2 ms</td><td>no other members</td><td class="n">0</td></tr>
+  <tr><td class="n">4</td><td class="n">4.4 ms</td><td class="n">5.3 ms</td><td class="n">0</td></tr>
+  <tr><td class="n">10</td><td class="n">3.9 ms</td><td class="n">5.2 ms</td><td class="n">0</td></tr>
+  <tr><td class="n">25</td><td class="n">3.6 ms</td><td class="n">5.5 ms</td><td class="n">0</td></tr>
+  <tr><td class="n">50</td><td class="n">4.7 ms</td><td class="n">9.0 ms</td><td class="n">0</td></tr>
+</table>
+<ul>
+  <li>Ack time stays flat; fan-out grows slowly with members (one DB row and one send each). Occasional ≈ 50 ms spikes (95th percentile) at low counts come from database writes, not from the number of clients.</li>
+  <li class="todo">TODO (Malak): same test with 1-4 real phones from the Network log (Avg RTT / Avg delivered) to add the Wi-Fi hop.</li>
+</ul>
+<h3>Additional-feature comparisons</h3>
+<ul>
+  <li><b>Offline sync</b> (server laptop): B offline while A sends N messages; time from B's login frame until all N are on screen: N = 1: 85 ms · 10: 52 ms · 50: 62 ms · 100: 56 ms. Nearly constant: they arrive in one <code>history</code> frame, and most of the time is the password check (scrypt).</li>
+  <li><b>Group vs one by one</b> (Malak's test, same text to the same members, until the last member has it, median):</li>
+</ul>
+<table>
+  <tr><th>Clients</th><th>Group message</th><th>One by one</th><th>Sender uploads: group vs one by one</th></tr>
+  <tr><td class="n">2</td><td class="n">9.1 ms</td><td class="n">8.0 ms</td><td>1 frame, 133 B vs 1 frame, 129 B</td></tr>
+  <tr><td class="n">3</td><td class="n">7.0 ms</td><td class="n">12.9 ms</td><td>1 frame, 133 B vs 2 frames, 259 B</td></tr>
+  <tr><td class="n">4</td><td class="n">6.3 ms</td><td class="n">9.0 ms</td><td>1 frame, 133 B vs 3 frames, 388 B</td></tr>
+  <tr><td class="n">10</td><td class="n">5.3 ms</td><td class="n">17.9 ms</td><td>1 frame, 135 B vs 9 frames, 1176 B</td></tr>
+</table>
+<ul>
+  <li>With 2 clients both are the same (one receiver). As the group grows, one by one gets slower and the sender's upload grows with the group size; a group message stays 1 frame because the server copies it to the room.</li>
+</ul>
+
+<h2>7. Design decisions</h2>
+<ul>
+  <li><b>Socket.IO over raw sockets:</b> it gives us WebSocket, heartbeat and rooms. The frames, acks and duplicate rules are our own.</li>
+  <li><b>Save before ack:</b> an ack always means the message survives a server restart.</li>
+  <li><b>Duplicates by id:</b> the same text sent twice is two messages; the same id sent twice is one.</li>
+  <li><b>One frame format for both protocols:</b> only the transport differs, so the comparison is fair and every feature works on both.</li>
+  <li><b>Web page instead of a native app:</b> every phone works by typing one address; the server sends the whole page (font and images embedded).</li>
+</ul>
+
+</body>
+</html>
