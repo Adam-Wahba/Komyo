@@ -29,7 +29,7 @@
 <h2>1. Overview and roles</h2>
 <ul>
   <li><b>Architecture:</b> one laptop runs the server (Node.js + Socket.IO + SQLite); each phone opens the chat page (<code>client/index.html</code>) in its browser. Nothing is installed on the phones, and no internet connection is needed.</li>
-  <li><b>Folders:</b> <code>server/</code> (server.js, database.js, polling.js, stats.js) · <code>client/</code> (chat page, polling.js, stats.html) · <code>docs/</code> (protocol and design notes) · <code>tools/</code> (scalability test).</li>
+  <li><b>Folders:</b> <code>server/</code> (server.js, database.js, polling.js, stats.js) · <code>client/</code> (chat page, groups.js, polling.js, stats.html) · <code>docs/</code> (protocol and design notes) · <code>tools/</code> (scalability test).</li>
   <li><b>Roles:</b> Malak: connections, network/link setup, group chat · Adam: Protocol 1 (JSON frames, acks, resends, duplicate rules), chat UI · Haya: Protocol 2 (HTTP polling), live server stats · Mohamed Tarek: accounts, SQLite storage, history, offline sync.</li>
 </ul>
 
@@ -90,7 +90,7 @@
 <h3>Group chat <span class="who">(Malak)</span></h3>
 <ul>
   <li>Frames <code>group_create</code>, <code>group_join</code>, <code>group</code>, <code>groups</code>; a group message is a normal <code>msg</code> with <code>"to":"group:Team"</code>, so acks, resends and photos reuse Protocol 1.</li>
-  <li>Each group is a Socket.IO room, and the server sends a message to the room once.</li>
+  <li>Each group is a room named <code>group:&lt;name&gt;</code>; <code>toRoom()</code> sends a message once to the WebSocket members (Socket.IO room) and puts it in the polling members' queues.</li>
   <li>Tables <code>chat_groups, group_members, group_messages, group_deliveries</code>. Message + one delivery row per member are saved in one transaction. In a group, ✓✓ means every member acked. Offline members get their undelivered rows at login.</li>
 </ul>
 <h3>Smaller extras <span class="who">(Adam)</span></h3>
@@ -125,7 +125,7 @@
   <tr><td class="n">50</td><td class="n">4.7 ms</td><td class="n">9.0 ms</td><td class="n">0</td></tr>
 </table>
 <ul>
-  <li>Ack time stays flat; fan-out grows slowly with members (one DB row and one send each). Occasional ≈ 50 ms spikes (95th percentile) at low counts come from database writes, not from the number of clients.</li>
+  <li>Ack time stays flat; fan-out grows slowly with members (one DB row and one send each). Occasional ≈ 50 ms spikes (95th percentile) at low counts are probably database writes; they don't grow with the number of clients.</li>
   <li class="todo">TODO (Malak): same test with 1-4 real phones from the Network log (Avg RTT / Avg delivered) to add the Wi-Fi hop.</li>
 </ul>
 <h3>Additional-feature comparisons</h3>
