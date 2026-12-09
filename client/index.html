@@ -87,14 +87,8 @@
         <button type="submit">New chat</button>
       </form>
       <button id="newGroupButton" class="new-group" type="button">New group</button>
-      <div class="side-tabs" role="tablist" aria-label="Chats or people">
-        <button id="chatsTab" class="side-tab active" type="button" role="tab" aria-selected="true">Chats</button>
-        <button id="peopleTab" class="side-tab" type="button" role="tab" aria-selected="false">People <span id="requestBadge" class="badge" hidden></span></button>
-      </div>
-      <input id="peopleSearch" class="people-search" placeholder="Search people" aria-label="Search people" autocomplete="off" hidden>
+      <div class="list-label">Chats</div>
       <div id="contactList" class="contact-list"></div>
-      <!-- Friends list: screen only for now. Requests aren't sent until the protocol + database part is added. -->
-      <div id="peopleList" class="contact-list" hidden></div>
       <div class="me">
         <span>Signed in as <strong id="myNameLabel"></strong></span>
         <button id="logButton" class="quiet" type="button">Network log</button>
@@ -209,7 +203,6 @@
   <script src="/js/chat-page.js"></script>
   <script src="/js/network-log.js"></script>
   <script src="/js/games.js"></script>
-  <script src="/js/friends.js"></script>
   <script src="/js/mascot.js"></script>
   <script src="/js/connection.js"></script>
   <script src="/js/protocol-switch.js"></script>

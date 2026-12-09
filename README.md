@@ -41,7 +41,7 @@ client/   Phone web page
   stats.html     Haya: live server stats page
   js/            the chat page's scripts, loaded in this order:
     state.js, protocol1.js, chat.js, accounts.js (Mohamed Tarek), login-animation.js,
-    chat-page.js, network-log.js, games.js, friends.js, mascot.js, connection.js,
+    chat-page.js, network-log.js, games.js, mascot.js, connection.js,
     protocol-switch.js (Haya)
 docs/     Design documents (message format, report)
 tools/    Measurement scripts (scalability test)

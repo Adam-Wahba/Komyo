@@ -68,7 +68,6 @@ function makeAvatar(name) {
 
 // ---------- Contact list ----------
 function renderContacts() {
-  renderPeople();   // the People tab shows online dots too, so keep it in step
   // Total unread in the browser tab title, e.g. "(3) Komyo".
   let totalUnread = 0;
   for (const name in unread) totalUnread = totalUnread + unread[name];

@@ -179,10 +179,6 @@ document.getElementById("logoutButton").addEventListener("click", () => {
   closeGame();
   cancelReply();
   cancelEdit();
-  for (const name in friendState) delete friendState[name];
-  friendRequests.length = 0;
-  peopleSearch.value = "";
-  showTab("chats");
   komyoGreeted = false;                 // greet the next person who logs in
   komyoSayBox.classList.remove("show");
   selectedId = null;

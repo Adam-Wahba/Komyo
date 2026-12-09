@@ -38,13 +38,11 @@ function placeKomyo() {
   const sidebar = document.querySelector(".sidebar");
   const inList = sidebar.offsetParent !== null;   // is the chat list on screen?
   komyo.classList.toggle("small", !inList);
-  const list = peopleList.hidden ? contactList : peopleList;   // whichever tab is showing
-  const area = inList ? list : messagesView;
+  const area = inList ? contactList : messagesView;
   const box = area.getBoundingClientRect();
   komyo.style.left = (box.left + (inList ? 12 : 4)) + "px";
   komyo.style.bottom = (window.innerHeight - box.bottom + 4) + "px";
   contactList.style.paddingBottom = inList ? "112px" : "";
-  peopleList.style.paddingBottom = inList ? "112px" : "";
   const space = inList ? "" : "68px";
   if (messagesView.style.paddingBottom !== space) {
     const atBottom = messagesView.scrollHeight - messagesView.scrollTop - messagesView.clientHeight < 80;
@@ -58,7 +56,6 @@ window.addEventListener("resize", placeKomyo);
 const komyoWatcher = new ResizeObserver(placeKomyo);
 komyoWatcher.observe(contactList);
 komyoWatcher.observe(messagesView);
-komyoWatcher.observe(peopleList);
 
 function komyoSay(text, move) {
   komyoSayBox.textContent = text;
