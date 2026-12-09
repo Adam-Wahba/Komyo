@@ -4,7 +4,7 @@ Scope from the work division: the server that phones connect to, many phones at 
 without breaking the rest, and group chat (create / join / send to everyone). Metric: scalability.
 
 Code: `server/server.js` (connections, group routing), `server/database.js` (group tables, bottom section),
-`client/index.html` (New group panel, group chats), `tools/scalability-test.js` (metric).
+`client/groups.js` (everything group-related on the phone), `tools/scalability-test.js` (metric + group comparison).
 Every part is marked with a `Malak (connections)` or `Malak (group chat)` comment.
 
 ## Network / link layer: how a phone finds the server
@@ -66,6 +66,10 @@ Every part is marked with a `Malak (connections)` or `Malak (group chat)` commen
   those older messages, because those were sent before they joined.
 - **Rules the server enforces:** only members can send to a group; names are 1–40 letters, numbers, spaces, `_ . -`
   (no `:`, so `group:<name>` can never be confused with a username); every member in `group_create` must be a registered user.
+- **Phone code:** `client/groups.js` is one module, `GroupChat`. It owns the group list, the New group / Join group
+  panel, the `groups` / `group` frames and the group parts of the chat screen (header line, sender names).
+  `index.html` creates it once with `GroupChat.create({ send, addContact, openConversation, ... })`: those
+  functions are the only things it uses from the chat page, so the two files depend on each other in one place.
 - **Phone screen:** *New group* opens a panel: name + people to add (anyone you chat with or who is online), or
   *join a group* by its name. Groups appear in the chat list with a square avatar. In a group, each run of
   messages shows the sender's name, and the header shows members and how many are online.
@@ -99,6 +103,26 @@ Run it on the demo laptop and paste its table into the report as a second result
 What to expect (and to check against your numbers, not to copy): the server work per message grows with the
 number of members (one DB row and one send per member), so *delivered to all* should rise slowly with N while
 *RTT to server* barely changes. With phones, Wi-Fi airtime is shared, so more phones can add more delay than the server does.
+
+## Extra-feature comparison: group message vs one by one
+
+The report needs at least one comparison for an extra feature. `npm run test:scale` prints a second table for N ≥ 2:
+the same text, to the same members, sent two ways, taking turns so both see the same server and network state:
+
+- **Group:** one `msg` with `"to": "group:<name>"`. The phone sends 1 frame; the server saves it once and copies it to the room.
+- **One by one:** N−1 private `msg` frames, one per member, sent back to back by the phone.
+
+Measured: time until the **last** member has it, and frames / bytes the **sender** uploads per message.
+
+| Clients | Group: until last member (ms, avg / median) | One by one (ms, avg / median) | Sender uploads: group vs one by one |
+|---:|---:|---:|---:|
+| 2 | — | — | — |
+| 3 | — | — | — |
+| 4 | — | — | — |
+
+Fill in from the run on the demo laptop. What to look at: the sender uploads 1 frame instead of N−1, so the phone's
+upload grows with the group size only in the one-by-one case. On a real phone every frame crosses the Wi-Fi from the
+sender, so that difference matters more than on the laptop, where all clients share one machine and there is no Wi-Fi hop.
 
 ## Connection checklist before the demo
 
